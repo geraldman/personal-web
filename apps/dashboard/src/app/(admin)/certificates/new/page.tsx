@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { requireOwnerClient } from "@/lib/supabase/require-owner";
+import { CertificateForm } from "@/components/certificates/CertificateForm";
+
+export default async function NewCertificatePage() {
+  const { supabase } = await requireOwnerClient();
+  const { data: rows } = await supabase.from("certificates").select("sort_order");
+
+  const maxSort =
+    rows && rows.length > 0 ? Math.max(...rows.map((r) => r.sort_order)) + 1 : 1;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">
+          New Certificate
+        </h1>
+        <Link
+          href="/certificates"
+          className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+        >
+          ← Back to Certificates
+        </Link>
+      </div>
+
+      <CertificateForm mode="create" defaultSortOrder={maxSort} />
+    </div>
+  );
+}

@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { requireOwnerClient } from "@/lib/supabase/require-owner";
+import { ProjectForm } from "@/components/projects/ProjectForm";
+
+export default async function NewProjectPage() {
+  const { supabase } = await requireOwnerClient();
+
+  const [{ data: skills }, { data: projects }] = await Promise.all([
+    supabase
+      .from("skills")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("key", { ascending: true }),
+    supabase.from("projects").select("sort_order"),
+  ]);
+
+  const maxSort =
+    projects && projects.length > 0
+      ? Math.max(...projects.map((p) => p.sort_order)) + 1
+      : 1;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">
+          New Project
+        </h1>
+        <Link
+          href="/projects"
+          className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+        >
+          ← Back to Projects
+        </Link>
+      </div>
+
+      <ProjectForm
+        mode="create"
+        allSkills={skills ?? []}
+        defaultSortOrder={maxSort}
+      />
+    </div>
+  );
+}

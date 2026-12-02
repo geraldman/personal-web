@@ -2,6 +2,16 @@ export type ProjectCategory = "web-development" | "security" | "ctf";
 
 export type ProjectStatus = "live" | "in-progress" | "archived";
 
+export type SkillIconKind = "builtin" | "uploaded" | "badge";
+
+export interface CmsSkillMeta {
+  key: string;
+  label: string;
+  icon_kind: SkillIconKind;
+  icon_ref: string;
+  color: string;
+}
+
 export interface ProjectData {
   id: string;
   title: string;
@@ -9,11 +19,13 @@ export interface ProjectData {
   category: ProjectCategory;
   status: ProjectStatus;
   stack: string[];
+  resolvedStack?: CmsSkillMeta[];
   previewImage?: string;
   previewImages?: string[];
   previewGif?: string;
   previewVideo?: string;
   featured?: boolean;
+  featuredOrder?: number | null;
   githubUrl?: string;
   liveUrl?: string;
   writeupUrl?: string;
@@ -60,6 +72,13 @@ export interface SocialLink {
   href: string;
 }
 
+export interface CmsSocialLink extends SocialLink {
+  id: string;
+  description: string;
+  icon_kind: "builtin" | "uploaded";
+  icon_ref: string;
+}
+
 export type StatTickerIcon = "projects" | "years" | "commits" | "certificates";
 
 export interface StatTickerItem {
@@ -70,9 +89,61 @@ export interface StatTickerItem {
 }
 
 export interface TimelineItem {
-    id: string;
-    title: string;
-    org: string;
-    period: string;
-    highlights: string[];
+  id: string;
+  title: string;
+  org: string;
+  period: string;
+  highlights: string[];
+  linkUrl?: string;
+  linkLabel?: string;
+}
+
+export interface CmsSkillItem extends CmsSkillMeta {
+  show_in_marquee: boolean;
+  relatedProjects: Array<{ id: string; title: string }>;
+}
+
+export interface CmsAboutSectionItem {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  period: string | null;
+  highlights: string[];
+  link_url: string | null;
+  link_label: string | null;
+}
+
+export interface CmsAboutSection {
+  id: string;
+  slug: string;
+  eyebrow_label: string;
+  title: string;
+  description: string | null;
+  layout_type: "timeline" | "cards" | "markdown";
+  body_markdown: string | null;
+  items: CmsAboutSectionItem[];
+}
+
+export interface CmsStaticStats {
+  projects_label: string;
+  years_count: number;
+  uptime_label: string;
+}
+
+export interface CmsSiteProfile {
+  owner_name: string;
+  hero_headline: string;
+  hero_subtitle: string;
+  hero_bio: string;
+  hero_status_messages: string[];
+  cv_url: string;
+  home_about_title: string;
+  home_about_paragraphs: string[];
+  detailed_about_title: string;
+  detailed_about_paragraphs: string[];
+  portrait_url: string;
+  static_stats: CmsStaticStats;
+  security_values: string[];
+  contact_availability_text: string;
+  contact_focus_text: string;
 }

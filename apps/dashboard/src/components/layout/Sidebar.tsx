@@ -1,27 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { syncAllLiveSite } from "@/lib/actions/sync";
 import { cn } from "@/lib/utils";
 
-// The per-tracker links are derived from record_kinds, not listed here: naming `ctf` and
-// `lfs_build` in this file would mean a tenth kind needs a frontend edit to become reachable,
-// which is the hardcoding the record model exists to remove (RECORD-MODEL.md §1).
 const NAV_LINKS = [
-  { href: "/records", label: "Trackers" },
-  { href: "/stats", label: "Stats" },
-  { href: "/import", label: "Import" },
-  { href: "/settings", label: "Settings" },
+  { href: "/", label: "Overview" },
+  { href: "/projects", label: "Projects" },
+  { href: "/skills", label: "Skills & Logos" },
+  { href: "/certificates", label: "Certificates" },
+  { href: "/about", label: "About" },
+  { href: "/links", label: "Links & Profile" },
 ];
 
-export interface SidebarKind {
-  slug: string;
-  plural_name: string;
-}
-
-export function Sidebar({ kinds }: { kinds: SidebarKind[] }) {
+export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
+  const pathname = usePathname();
   const router = useRouter();
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -30,46 +29,98 @@ export function Sidebar({ kinds }: { kinds: SidebarKind[] }) {
     router.refresh();
   }
 
+  async function handleSyncAll() {
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const res = await syncAllLiveSite();
+      if (!res.ok) {
+        setSyncMessage({ ok: false, text: res.error });
+      } else if (res.revalidateWarning) {
+        setSyncMessage({ ok: false, text: res.revalidateWarning });
+      } else {
+        setSyncMessage({ ok: true, text: "Live site synced." });
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   return (
-    <aside className="w-56 shrink-0 border-r border-[var(--color-border)] p-4">
-      <nav className="flex flex-col gap-1">
-        {NAV_LINKS.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
+    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 md:w-60 md:border-b-0 md:border-r">
+      <div>
+        <div className="mb-4 px-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
+            Portfolio CMS
+          </p>
+          <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)]">
+            geraldmanurung.site
+          </p>
+        </div>
+
+        <nav className="flex flex-wrap gap-1 md:flex-col">
+          {NAV_LINKS.map((link) => {
+            const active =
+              link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "flex min-h-[44px] items-center rounded-md px-3 text-sm transition-colors",
+                  active
+                    ? "bg-[var(--color-surface-hover)] font-medium text-[var(--color-text-primary)]"
+                    : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]",
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="mt-6 flex flex-col gap-2 border-t border-[var(--color-border)] pt-4">
+        <button
+          type="button"
+          disabled={syncing}
+          onClick={handleSyncAll}
+          className="min-h-[44px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] disabled:opacity-50"
+        >
+          {syncing ? "Syncing..." : "Sync Live Site"}
+        </button>
+
+        {syncMessage && (
+          <p
             className={cn(
-              "min-h-[44px] flex items-center rounded-md px-3 text-sm text-[var(--color-text-secondary)]",
-              "hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]",
+              "px-1 text-xs",
+              syncMessage.ok
+                ? "text-[var(--color-success)]"
+                : "text-[var(--color-warning)]",
             )}
           >
-            {link.label}
-          </Link>
-        ))}
-      </nav>
+            {syncMessage.text}
+          </p>
+        )}
 
-      {kinds.length > 0 && (
-        <nav className="mt-4 flex flex-col gap-1 border-t border-[var(--color-border)] pt-4">
-          {kinds.map((kind) => (
-            <Link
-              key={kind.slug}
-              href={`/records/${kind.slug}`}
-              className={cn(
-                "min-h-[44px] flex items-center rounded-md px-3 text-sm text-[var(--color-text-tertiary)]",
-                "hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]",
-              )}
-            >
-              {kind.plural_name}
-            </Link>
-          ))}
-        </nav>
-      )}
-      <button
-        type="button"
-        onClick={handleSignOut}
-        className="mt-6 min-h-[44px] w-full rounded-md border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
-      >
-        Sign out
-      </button>
+        <a
+          href={liveSiteUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-h-[44px] w-full items-center justify-center rounded-md border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+        >
+          View Live Site
+        </a>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="min-h-[44px] w-full rounded-md border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+        >
+          Sign out
+        </button>
+      </div>
     </aside>
   );
 }

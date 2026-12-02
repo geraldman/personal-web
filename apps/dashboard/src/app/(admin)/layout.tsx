@@ -2,11 +2,9 @@ import { redirect } from "next/navigation";
 import { getAuthedUser } from "@/lib/supabase/server";
 import { isOwner } from "@/lib/supabase/owner";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { getKinds } from "@/lib/kinds";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // The actual auth gate -- see getAuthedUser's comment on why this is not the same call as the
-  // proxy's, and must not be removed even though it looks like a duplicate.
+  // Re-verify session + GitHub owner identity server-side (proxy.ts only refreshes cookies).
   const {
     data: { user },
   } = await getAuthedUser();
@@ -15,14 +13,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/auth/login");
   }
 
-  // The sidebar's tracker links come from record_kinds so a newly seeded kind is reachable
-  // without a frontend change.
-  const kinds = await getKinds();
+  const liveSiteUrl = process.env.WEB_SITE_URL ?? "https://geraldmanurung.site";
 
   return (
-    <div className="flex min-h-full">
-      <Sidebar kinds={kinds.map(({ slug, plural_name }) => ({ slug, plural_name }))} />
-      <main className="flex-1 p-6">{children}</main>
+    <div className="flex min-h-full flex-col md:flex-row">
+      <Sidebar liveSiteUrl={liveSiteUrl} />
+      <main className="min-w-0 flex-1 p-6">{children}</main>
     </div>
   );
 }

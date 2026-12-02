@@ -1,0 +1,252 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireOwnerClient } from "@/lib/supabase/require-owner";
+import { triggerRevalidate } from "@/lib/revalidate";
+import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
+import type {
+  ActionResult,
+  CertificateCategory,
+  CertificateRow,
+  CertificateStatus,
+} from "@/lib/cms-types";
+
+export interface CertificateFormInput {
+  id: string;
+  title: string;
+  issuer: string;
+  category: CertificateCategory;
+  status: CertificateStatus;
+  summary: string;
+  date_label: string;
+  preview_image: string | null;
+  credential_url: string | null;
+  sort_order: number;
+  is_published: boolean;
+}
+
+const SLUG_RE = /^[a-z0-9-]+$/;
+
+function cleanNullable(val: string | null | undefined): string | null {
+  const t = val?.trim() ?? "";
+  return t ? t : null;
+}
+
+export async function createCertificate(
+  input: CertificateFormInput,
+): Promise<ActionResult<CertificateRow>> {
+  const { supabase } = await requireOwnerClient();
+
+  const id = input.id.trim().toLowerCase();
+  const title = input.title.trim();
+  const issuer = input.issuer.trim();
+  const summary = input.summary.trim();
+  const dateLabel = input.date_label.trim();
+
+  if (!SLUG_RE.test(id)) {
+    return { ok: false, error: "Certificate slug must use lowercase letters, numbers, and hyphens only." };
+  }
+  if (!title || !issuer || !summary || !dateLabel) {
+    return { ok: false, error: "Title, issuer, date label, and summary are required." };
+  }
+
+  const { data: created, error } = await supabase
+    .from("certificates")
+    .insert({
+      id,
+      title,
+      issuer,
+      category: input.category,
+      status: input.status,
+      summary,
+      date_label: dateLabel,
+      preview_image: cleanNullable(input.preview_image),
+      credential_url: cleanNullable(input.credential_url),
+      sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
+      is_published: input.is_published,
+    })
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    if (error?.code === "23505") {
+      return { ok: false, error: `A certificate with slug "${id}" already exists.` };
+    }
+    return { ok: false, error: error?.message ?? "Failed to create certificate." };
+  }
+
+  revalidatePath("/certificates");
+  revalidatePath("/");
+
+  let revalidateWarning: string | undefined;
+  if (created.is_published) {
+    const rev = await triggerRevalidate(["certificates"]);
+    if (!rev.ok) revalidateWarning = rev.warning;
+  }
+
+  return { ok: true, data: created, revalidateWarning };
+}
+
+export async function updateCertificate(
+  input: CertificateFormInput,
+): Promise<ActionResult<CertificateRow>> {
+  const { supabase } = await requireOwnerClient();
+
+  const id = input.id.trim().toLowerCase();
+  const title = input.title.trim();
+  const issuer = input.issuer.trim();
+  const summary = input.summary.trim();
+  const dateLabel = input.date_label.trim();
+
+  if (!title || !issuer || !summary || !dateLabel) {
+    return { ok: false, error: "Title, issuer, date label, and summary are required." };
+  }
+
+  const { data: existing, error: fetchErr } = await supabase
+    .from("certificates")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (fetchErr || !existing) {
+    return { ok: false, error: fetchErr?.message ?? "Certificate not found." };
+  }
+
+  const nextPreview = cleanNullable(input.preview_image);
+
+  const { data: updated, error } = await supabase
+    .from("certificates")
+    .update({
+      title,
+      issuer,
+      category: input.category,
+      status: input.status,
+      summary,
+      date_label: dateLabel,
+      preview_image: nextPreview,
+      credential_url: cleanNullable(input.credential_url),
+      sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
+      is_published: input.is_published,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error || !updated) {
+    return { ok: false, error: error?.message ?? "Failed to update certificate." };
+  }
+
+  await deleteReplacedStorageAsset(supabase, existing.preview_image, nextPreview);
+
+  revalidatePath("/certificates");
+  revalidatePath(`/certificates/${id}`);
+  revalidatePath("/");
+
+  let revalidateWarning: string | undefined;
+  if (existing.is_published || updated.is_published) {
+    const rev = await triggerRevalidate(["certificates"]);
+    if (!rev.ok) revalidateWarning = rev.warning;
+  }
+
+  return { ok: true, data: updated, revalidateWarning };
+}
+
+export async function deleteCertificate(id: string): Promise<ActionResult> {
+  const { supabase } = await requireOwnerClient();
+
+  const { data: existing } = await supabase
+    .from("certificates")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!existing) {
+    return { ok: false, error: "Certificate not found." };
+  }
+
+  const { error } = await supabase.from("certificates").delete().eq("id", id);
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  await deleteReplacedStorageAsset(supabase, existing.preview_image, null);
+
+  revalidatePath("/certificates");
+  revalidatePath("/");
+
+  let revalidateWarning: string | undefined;
+  if (existing.is_published) {
+    const rev = await triggerRevalidate(["certificates"]);
+    if (!rev.ok) revalidateWarning = rev.warning;
+  }
+
+  return { ok: true, revalidateWarning };
+}
+
+export async function toggleCertificatePublished(
+  id: string,
+  isPublished: boolean,
+): Promise<ActionResult> {
+  const { supabase } = await requireOwnerClient();
+
+  const { error } = await supabase
+    .from("certificates")
+    .update({ is_published: isPublished })
+    .eq("id", id);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  revalidatePath("/certificates");
+  revalidatePath(`/certificates/${id}`);
+  revalidatePath("/");
+
+  const rev = await triggerRevalidate(["certificates"]);
+  return { ok: true, revalidateWarning: rev.ok ? undefined : rev.warning };
+}
+
+export async function reorderCertificate(
+  id: string,
+  direction: "up" | "down",
+): Promise<ActionResult> {
+  const { supabase } = await requireOwnerClient();
+
+  const { data: items, error } = await supabase
+    .from("certificates")
+    .select("id, sort_order, is_published")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error || !items) {
+    return { ok: false, error: error?.message ?? "Failed to load certificates." };
+  }
+
+  const idx = items.findIndex((c) => c.id === id);
+  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+    return { ok: true };
+  }
+
+  const current = items[idx];
+  const neighbor = items[swapIdx];
+
+  const [r1, r2] = await Promise.all([
+    supabase.from("certificates").update({ sort_order: neighbor.sort_order }).eq("id", current.id),
+    supabase.from("certificates").update({ sort_order: current.sort_order }).eq("id", neighbor.id),
+  ]);
+
+  if (r1.error || r2.error) {
+    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  }
+
+  revalidatePath("/certificates");
+
+  let revalidateWarning: string | undefined;
+  if (current.is_published || neighbor.is_published) {
+    const rev = await triggerRevalidate(["certificates"]);
+    if (!rev.ok) revalidateWarning = rev.warning;
+  }
+
+  return { ok: true, revalidateWarning };
+}

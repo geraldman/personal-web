@@ -8,11 +8,15 @@ import { Button } from "@/components/ui/Button";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import { ProjectDetailsOverlay } from "@/components/ui/ProjectDetailsOverlay";
 import { ProjectCardSkeleton } from "@/components/ui/ProjectCardSkeleton";
-import { projects } from "@/data/projects";
+import { projects as fallbackProjects } from "@/data/projects";
 import { ProjectData } from "@/types";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 
-export function ProjectsPreviewSection() {
+export function ProjectsPreviewSection({
+  projects = fallbackProjects,
+}: {
+  projects?: ProjectData[];
+}) {
   const cardsRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(cardsRef, { once: true, amount: 0.15 });
   const [shouldRenderCards, setShouldRenderCards] = useState(false);
@@ -30,7 +34,10 @@ export function ProjectsPreviewSection() {
     }
   }, [isInView]);
 
-  const featured = projects.filter((project) => project.featured).slice(0, 3);
+  const featured = [...projects]
+    .filter((project) => project.featured)
+    .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99))
+    .slice(0, 3);
 
   return (
     <AnimatedSection id="projects" className="bg-[var(--color-bg-secondary)]">

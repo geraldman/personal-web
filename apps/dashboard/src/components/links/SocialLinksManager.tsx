@@ -1,0 +1,362 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BUILTIN_SOCIAL_ICONS,
+  BUILTIN_SOCIAL_ICON_NAMES,
+} from "@/lib/builtin-icons";
+import type { SocialIconKind, SocialLinkRow } from "@/lib/cms-types";
+import {
+  deleteSocialLink,
+  reorderSocialLink,
+  toggleSocialLinkPublished,
+  upsertSocialLink,
+} from "@/lib/actions/links";
+import { MediaUploader } from "@/components/shared/MediaUploader";
+import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+
+const INPUT_CLASS =
+  "min-h-[40px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]";
+
+export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
+  const router = useRouter();
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<SocialLinkRow | null>(null);
+
+  const [label, setLabel] = useState("");
+  const [href, setHref] = useState("");
+  const [description, setDescription] = useState("");
+  const [iconKind, setIconKind] = useState<SocialIconKind>("builtin");
+  const [iconRef, setIconRef] = useState("github");
+  const [sortOrder, setSortOrder] = useState(1);
+  const [isPublished, setIsPublished] = useState(true);
+
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+
+  function openNew() {
+    setEditing(null);
+    setLabel("");
+    setHref("");
+    setDescription("");
+    setIconKind("builtin");
+    setIconRef("github");
+    setSortOrder(links.length > 0 ? Math.max(...links.map((l) => l.sort_order)) + 1 : 1);
+    setIsPublished(true);
+    setShowForm(true);
+  }
+
+  function openEdit(link: SocialLinkRow) {
+    setEditing(link);
+    setLabel(link.label);
+    setHref(link.href);
+    setDescription(link.description);
+    setIconKind(link.icon_kind as SocialIconKind);
+    setIconRef(link.icon_ref);
+    setSortOrder(link.sort_order);
+    setIsPublished(link.is_published);
+    setShowForm(true);
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setBusyId("form");
+    setError(null);
+    try {
+      const res = await upsertSocialLink({
+        id: editing?.id,
+        label,
+        href,
+        description,
+        icon_kind: iconKind,
+        icon_ref: iconRef,
+        sort_order: sortOrder,
+        is_published: isPublished,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      if (res.revalidateWarning) setWarning(res.revalidateWarning);
+      setShowForm(false);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function runAction(
+    id: string,
+    fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
+  ) {
+    setBusyId(id);
+    setError(null);
+    try {
+      const res = await fn();
+      if (!res.ok) {
+        setError(res.error ?? "Action failed.");
+        return;
+      }
+      if (res.revalidateWarning) setWarning(res.revalidateWarning);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+      <RevalidateBanner warning={warning} onDismiss={() => setWarning(null)} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+            Social & Personal Links ({links.length})
+          </h2>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Powers Contact aside, Footer, and JSON-LD sameAs metadata.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openNew}
+          className="min-h-[40px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)]"
+        >
+          + Add Link
+        </button>
+      </div>
+
+      {showForm && (
+        <form
+          onSubmit={handleSave}
+          className="space-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-4"
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Label
+              </label>
+              <input
+                type="text"
+                required
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="e.g. GitHub"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                URL / mailto
+              </label>
+              <input
+                type="text"
+                required
+                value={href}
+                onChange={(e) => setHref(e.target.value)}
+                placeholder="https://..."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Description
+              </label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Shown in Contact aside"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Sort Order
+              </label>
+              <input
+                type="number"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(Number(e.target.value))}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                Icon Kind
+              </label>
+              <select
+                value={iconKind}
+                onChange={(e) => {
+                  const next = e.target.value as SocialIconKind;
+                  setIconKind(next);
+                  if (next === "builtin" && !BUILTIN_SOCIAL_ICONS[iconRef]) {
+                    setIconRef("github");
+                  } else if (next === "uploaded" && BUILTIN_SOCIAL_ICONS[iconRef]) {
+                    setIconRef("");
+                  }
+                }}
+                className={INPUT_CLASS}
+              >
+                <option value="builtin">builtin</option>
+                <option value="uploaded">uploaded</option>
+              </select>
+            </div>
+
+            {iconKind === "builtin" && (
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Built-in Icon
+                </label>
+                <select
+                  value={iconRef}
+                  onChange={(e) => setIconRef(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  {BUILTIN_SOCIAL_ICON_NAMES.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {iconKind === "uploaded" && (
+            <MediaUploader
+              slot="link-icon"
+              entitySlug={label || "link"}
+              value={iconRef}
+              onChange={setIconRef}
+              label="Uploaded Icon (SVG or 256px WebP)"
+            />
+          )}
+
+          <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+            <input
+              type="checkbox"
+              checked={isPublished}
+              onChange={(e) => setIsPublished(e.target.checked)}
+            />
+            Published
+          </label>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="min-h-[38px] rounded-md border border-[var(--color-border)] px-3 text-xs text-[var(--color-text-secondary)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busyId === "form"}
+              className="min-h-[38px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+            >
+              {busyId === "form" ? "Saving..." : editing ? "Update Link" : "Save Link"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
+
+      <div className="space-y-2">
+        {links.map((link, idx) => {
+          const busy = busyId === link.id;
+          const BuiltinIcon = BUILTIN_SOCIAL_ICONS[link.icon_ref];
+          return (
+            <div
+              key={link.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    disabled={busy || idx === 0}
+                    onClick={() => runAction(link.id, () => reorderSocialLink(link.id, "up"))}
+                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || idx === links.length - 1}
+                    onClick={() => runAction(link.id, () => reorderSocialLink(link.id, "down"))}
+                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                  >
+                    ↓
+                  </button>
+                </div>
+
+                <div className="flex h-8 w-8 items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface)]">
+                  {link.icon_kind === "uploaded" ? (
+                    /* eslint-disable-next-line @next/next/no-img-element -- supports SVG and WebP icons */
+                    <img src={link.icon_ref} alt={link.label} className="h-4 w-4 object-contain" />
+                  ) : BuiltinIcon ? (
+                    <BuiltinIcon size={16} className="text-[var(--color-text-primary)]" />
+                  ) : null}
+                </div>
+
+                <div>
+                  <p className="font-medium text-[var(--color-text-primary)]">{link.label}</p>
+                  <p className="font-mono text-xs text-[var(--color-text-muted)]">{link.href}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    runAction(link.id, () =>
+                      toggleSocialLinkPublished(link.id, !link.is_published),
+                    )
+                  }
+                  className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                    link.is_published
+                      ? "border-[var(--color-success)] text-[var(--color-success)]"
+                      : "border-[var(--color-warning)] text-[var(--color-warning)]"
+                  }`}
+                >
+                  {link.is_published ? "Live" : "Draft"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEdit(link)}
+                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)]"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`Delete link "${link.label}"?`)) {
+                      void runAction(link.id, () => deleteSocialLink(link.id));
+                    }
+                  }}
+                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)]"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

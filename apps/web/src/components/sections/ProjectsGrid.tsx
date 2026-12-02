@@ -5,19 +5,18 @@ import { AnimatePresence, motion, useInView } from "framer-motion";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import { ProjectDetailsOverlay } from "@/components/ui/ProjectDetailsOverlay";
 import { ProjectCardSkeleton } from "@/components/ui/ProjectCardSkeleton";
-import { projects } from "@/data/projects";
+import { projects as fallbackProjects } from "@/data/projects";
 import { CATEGORY_LABELS } from "@/lib/constants";
 import { ProjectCategory, ProjectData } from "@/types";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 
 type FilterValue = "all" | ProjectCategory;
 
-const categories = [
-  "all",
-  ...Array.from(new Set(projects.map((project) => project.category))),
-] as FilterValue[];
-
-export function ProjectsGrid() {
+export function ProjectsGrid({
+  projects = fallbackProjects,
+}: {
+  projects?: ProjectData[];
+}) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(gridRef, { once: true, amount: 0.15 });
   const [shouldRenderCards, setShouldRenderCards] = useState(false);
@@ -36,13 +35,22 @@ export function ProjectsGrid() {
     }
   }, [isInView]);
 
+  const categories = useMemo(
+    () =>
+      [
+        "all",
+        ...Array.from(new Set(projects.map((project) => project.category))),
+      ] as FilterValue[],
+    [projects],
+  );
+
   const filteredProjects = useMemo(() => {
     if (activeFilter === "all") {
       return projects;
     }
 
     return projects.filter((project) => project.category === activeFilter);
-  }, [activeFilter]);
+  }, [activeFilter, projects]);
 
   return (
     <section className="section-padding pt-0">

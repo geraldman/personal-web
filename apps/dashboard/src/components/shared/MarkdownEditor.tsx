@@ -4,17 +4,13 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 
-// Live preview for any markdown-bearing field (RECORD-MODEL.md §5 `type: "markdown"`, or `body`
-// on a kind with the `body:markdown` capability). Deliberately generic -- it does not know
-// whether it is rendering a blog post, a checkpoint's security notes, or a retrospective.
-//
+// Live preview for any markdown-bearing field.
 // react-markdown never uses dangerouslySetInnerHTML: it walks the parsed AST and renders React
-// elements directly, and raw HTML in the source is escaped as text rather than executed. That is
-// what keeps this safe to render without a separate sanitizer.
+// elements directly, escaping raw HTML as text.
 
 const CONTROL =
   "rounded-md border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm " +
-  "text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-strong)]";
+  "text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]";
 
 const MARKDOWN_COMPONENTS = {
   h1: (props: React.ComponentPropsWithoutRef<"h1">) => (
@@ -40,7 +36,7 @@ const MARKDOWN_COMPONENTS = {
   ),
   blockquote: (props: React.ComponentPropsWithoutRef<"blockquote">) => (
     <blockquote
-      className="border-l-2 border-[var(--color-border-strong)] pl-3 text-[var(--color-text-tertiary)]"
+      className="border-l-2 border-[var(--color-border-hover)] pl-3 text-[var(--color-text-muted)]"
       {...props}
     />
   ),
@@ -73,8 +69,8 @@ export function MarkdownEditor({ value, onChange, disabled, rows = 8 }: Markdown
             className={cn(
               "rounded-full border px-2 py-0.5 text-xs capitalize",
               tab === t
-                ? "border-[var(--color-border-strong)] text-[var(--color-text-primary)]"
-                : "border-[var(--color-border)] text-[var(--color-text-tertiary)]"
+                ? "border-[var(--color-border-hover)] text-[var(--color-text-primary)]"
+                : "border-[var(--color-border)] text-[var(--color-text-muted)]",
             )}
           >
             {t}
@@ -88,20 +84,24 @@ export function MarkdownEditor({ value, onChange, disabled, rows = 8 }: Markdown
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={cn(CONTROL, "font-[family-name:var(--font-mono)] text-xs", tab === "preview" && "hidden md:block")}
+          className={cn(
+            CONTROL,
+            "font-[family-name:var(--font-mono)] text-xs",
+            tab === "preview" && "hidden md:block",
+          )}
         />
         <div
           className={cn(
             CONTROL,
             "overflow-y-auto whitespace-normal [&>*+*]:mt-2",
-            tab === "write" && "hidden md:block"
+            tab === "write" && "hidden md:block",
           )}
           style={{ minHeight: `${rows * 1.5}rem` }}
         >
           {value.trim() ? (
             <ReactMarkdown components={MARKDOWN_COMPONENTS}>{value}</ReactMarkdown>
           ) : (
-            <span className="text-xs text-[var(--color-text-tertiary)]">Nothing to preview yet.</span>
+            <span className="text-xs text-[var(--color-text-muted)]">Nothing to preview yet.</span>
           )}
         </div>
       </div>

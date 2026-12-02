@@ -5,12 +5,16 @@ import { SectionHeader } from "@/components/shared/SectionHeader";
 import { Button } from "@/components/ui/Button";
 import { CertificateCard } from "@/components/ui/CertificateCard";
 import { CertificateDetailsOverlay } from "@/components/ui/CertificateDetailsOverlay";
-import { certificates } from "@/data/certificates";
+import { certificates as fallbackCertificates } from "@/data/certificates";
 import { useState } from "react";
 import { CertificateData } from "@/types";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 
-export function CertificatesSection() {
+export function CertificatesSection({
+  certificates = fallbackCertificates,
+}: {
+  certificates?: CertificateData[];
+}) {
   const previewCertificates = certificates.slice(0, 3);
   const [activeCertificate, setActiveCertificate] = useState<CertificateData | null>(null);
 

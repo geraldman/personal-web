@@ -4,16 +4,39 @@ import { ContactSection } from "@/components/sections/ContactSection";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { ProjectsPreviewSection } from "@/components/sections/ProjectsPreviewSection";
 import { SkillsSection } from "@/components/sections/SkillsSection";
+import {
+  getPublishedCertificates,
+  getPublishedProjects,
+  getPublishedSkillsAndValues,
+  getSiteProfileAndLinks,
+} from "@/lib/cms";
 
-export default function Home() {
+export default async function Home() {
+  const [
+    projects,
+    { skills, securityValues },
+    certificates,
+    { profile, socialLinks },
+  ] = await Promise.all([
+    getPublishedProjects(),
+    getPublishedSkillsAndValues(),
+    getPublishedCertificates(),
+    getSiteProfileAndLinks(),
+  ]);
+
   return (
     <>
-      <HeroSection />
-      <ProjectsPreviewSection />
-      <AboutSection />
-      <SkillsSection />
-      <CertificatesSection />
-      <ContactSection />
+      <HeroSection profile={profile} />
+      <ProjectsPreviewSection projects={projects} />
+      <AboutSection profile={profile} />
+      <SkillsSection skills={skills} securityValues={securityValues} />
+      <CertificatesSection certificates={certificates} />
+      <ContactSection
+        socialLinks={socialLinks}
+        staticStats={profile.static_stats}
+        availabilityText={profile.contact_availability_text}
+        focusText={profile.contact_focus_text}
+      />
     </>
   );
 }

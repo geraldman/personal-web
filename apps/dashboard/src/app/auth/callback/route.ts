@@ -26,5 +26,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/auth/login?error=not_authorized`);
   }
 
-  return NextResponse.redirect(`${origin}/entries`);
+  return NextResponse.redirect(`${origin}/`);
 }

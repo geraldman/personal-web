@@ -1,7 +1,16 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState, useEffect } from "react";
-import { FiExternalLink, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
+import {
+  FiExternalLink,
+  FiGithub,
+  FiGlobe,
+  FiLinkedin,
+  FiMail,
+  FiShield,
+  FiTwitter,
+  FiYoutube,
+} from "react-icons/fi";
 import { IconType } from "react-icons";
 import { AnimatedSection } from "@/components/shared/AnimatedSection";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -9,14 +18,22 @@ import { SOCIAL_LINKS, STATIC_STATS } from "@/lib/constants";
 import sendEmail from "@/lib/resend";
 import { ContactVerificationModal } from "@/components/ui/ContactVerificationModal";
 import { Button } from "@/components/ui/Button";
+import type { CmsSocialLink, CmsStaticStats } from "@/types";
 
-const SOCIAL_ICONS: Record<string, IconType> = {
+const BUILTIN_SOCIAL_ICONS: Record<string, IconType> = {
+  github: FiGithub,
+  linkedin: FiLinkedin,
+  mail: FiMail,
+  globe: FiGlobe,
+  twitter: FiTwitter,
+  youtube: FiYoutube,
+  shield: FiShield,
   GitHub: FiGithub,
   LinkedIn: FiLinkedin,
   Email: FiMail,
 };
 
-const SOCIAL_DESCRIPTIONS: Record<string, string> = {
+const DEFAULT_SOCIAL_DESCRIPTIONS: Record<string, string> = {
   GitHub: "Code & open-source work",
   LinkedIn: "Professional network",
   Email: "Fastest for project inquiries",
@@ -41,7 +58,19 @@ type Notification = {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function ContactSection() {
+interface ContactSectionProps {
+  socialLinks?: CmsSocialLink[];
+  staticStats?: CmsStaticStats;
+  availabilityText?: string;
+  focusText?: string;
+}
+
+export function ContactSection({
+  socialLinks,
+  staticStats,
+  availabilityText = "available · replies ~24h",
+  focusText = "currently building Assetra",
+}: ContactSectionProps) {
   const [values, setValues] = useState<ContactFormValues>({
     name: "",
     email: "",
@@ -56,6 +85,21 @@ export function ContactSection() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerificationOpen, setIsVerificationOpen] = useState(false);
+
+  const links: CmsSocialLink[] =
+    socialLinks && socialLinks.length > 0
+      ? socialLinks
+      : SOCIAL_LINKS.map((l) => ({
+          id: l.label.toLowerCase(),
+          label: l.label,
+          href: l.href,
+          description: DEFAULT_SOCIAL_DESCRIPTIONS[l.label] ?? "",
+          icon_kind: "builtin",
+          icon_ref: l.label.toLowerCase(),
+        }));
+
+  const projectsCountLabel = staticStats?.projects_label ?? STATIC_STATS.projects;
+  const yearsCount = staticStats?.years_count ?? STATIC_STATS.years;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -172,7 +216,7 @@ export function ContactSection() {
           <SectionHeader
             label="contact"
             title="Establish a reliable connection"
-          description="Secure communications start here. Reach out to discuss system architecture, security audits, or full-stack engineering—wired directly to my inbox."
+            description="Secure communications start here. Reach out to discuss system architecture, security audits, or full-stack engineering—wired directly to my inbox."
           />
 
           {notification.type && (
@@ -323,21 +367,21 @@ export function ContactSection() {
             </p>
             <p className="m-0 flex items-center gap-2">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-success)]" />
-              <span className="text-[var(--color-text-primary)]">available · replies ~24h</span>
+              <span className="text-[var(--color-text-primary)]">{availabilityText}</span>
             </p>
-            <p className="m-0">focus: currently building Assetra</p>
+            <p className="m-0">focus: {focusText}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 px-5 pb-5 sm:px-6">
             <div>
               <p className="m-0 font-mono text-lg uppercase tracking-[0.08em] text-[var(--color-text-primary)]">
-                {STATIC_STATS.projects}
+                {projectsCountLabel}
               </p>
               <p className="m-0 text-sm text-[var(--color-text-secondary)]">projects</p>
             </div>
             <div>
               <p className="m-0 font-mono text-lg uppercase tracking-[0.08em] text-[var(--color-text-primary)]">
-                {STATIC_STATS.years}+
+                {yearsCount}+
               </p>
               <p className="m-0 text-sm text-[var(--color-text-secondary)]">years</p>
             </div>
@@ -348,18 +392,26 @@ export function ContactSection() {
           </p>
 
           <div className="flex flex-1 flex-col">
-            {SOCIAL_LINKS.map((link) => {
-              const Icon = SOCIAL_ICONS[link.label];
+            {links.map((link) => {
+              const Icon =
+                BUILTIN_SOCIAL_ICONS[link.icon_ref] ?? BUILTIN_SOCIAL_ICONS[link.label];
 
               return (
                 <a
-                  key={link.href}
+                  key={link.id}
                   href={link.href}
                   target={link.href.startsWith("http") ? "_blank" : undefined}
                   rel={link.href.startsWith("http") ? "noreferrer" : undefined}
                   className="group flex min-h-[56px] flex-1 items-center gap-4 border-t border-[var(--color-border)] px-5 py-4 transition-colors duration-150 hover:bg-[var(--color-surface-hover)] sm:px-6"
                 >
-                  {Icon ? (
+                  {link.icon_kind === "uploaded" ? (
+                    /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP social icons */
+                    <img
+                      src={link.icon_ref}
+                      alt={link.label}
+                      className="h-5 w-5 shrink-0 object-contain"
+                    />
+                  ) : Icon ? (
                     <Icon size={20} className="shrink-0 text-[var(--color-text-primary)]" />
                   ) : null}
                   <span className="flex-1">
@@ -367,7 +419,7 @@ export function ContactSection() {
                       {link.label}
                     </span>
                     <span className="block text-xs text-[var(--color-text-muted)]">
-                      {SOCIAL_DESCRIPTIONS[link.label]}
+                      {link.description}
                     </span>
                   </span>
                   <FiExternalLink

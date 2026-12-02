@@ -7,668 +7,398 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
-      analyses: {
+      about_section_items: {
         Row: {
           created_at: string
-          generated_at: string
+          highlights: string[]
           id: string
-          input_tokens: number | null
-          model_used: string
-          output_tokens: number | null
-          owner_id: string
-          period: string
-          provider: string
-          recommendations: Json
-          stats_snapshot: Json
-          summary_text: string
-          window_end: string | null
-          window_start: string | null
+          is_published: boolean
+          link_label: string | null
+          link_url: string | null
+          period: string | null
+          section_id: string
+          sort_order: number
+          subtitle: string | null
+          title: string
+          updated_at: string
         }
         Insert: {
           created_at?: string
-          generated_at?: string
+          highlights?: string[]
           id?: string
-          input_tokens?: number | null
-          model_used: string
-          output_tokens?: number | null
-          owner_id?: string
-          period: string
-          provider: string
-          recommendations?: Json
-          stats_snapshot?: Json
-          summary_text: string
-          window_end?: string | null
-          window_start?: string | null
+          is_published?: boolean
+          link_label?: string | null
+          link_url?: string | null
+          period?: string | null
+          section_id: string
+          sort_order?: number
+          subtitle?: string | null
+          title: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
-          generated_at?: string
+          highlights?: string[]
           id?: string
-          input_tokens?: number | null
-          model_used?: string
-          output_tokens?: number | null
-          owner_id?: string
-          period?: string
-          provider?: string
-          recommendations?: Json
-          stats_snapshot?: Json
-          summary_text?: string
-          window_end?: string | null
-          window_start?: string | null
+          is_published?: boolean
+          link_label?: string | null
+          link_url?: string | null
+          period?: string | null
+          section_id?: string
+          sort_order?: number
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "about_section_items_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "about_sections"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      about_sections: {
+        Row: {
+          body_markdown: string | null
+          created_at: string
+          description: string | null
+          eyebrow_label: string
+          id: string
+          is_published: boolean
+          layout_type: string
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body_markdown?: string | null
+          created_at?: string
+          description?: string | null
+          eyebrow_label: string
+          id?: string
+          is_published?: boolean
+          layout_type: string
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body_markdown?: string | null
+          created_at?: string
+          description?: string | null
+          eyebrow_label?: string
+          id?: string
+          is_published?: boolean
+          layout_type?: string
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
-      import_batches: {
+      certificates: {
         Row: {
-          created_at: string
-          id: string
-          kind_id: string | null
-          model_used: string | null
-          owner_id: string
-          parsed: Json | null
-          platform_id: string | null
-          raw_input: string
-          status: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          kind_id?: string | null
-          model_used?: string | null
-          owner_id?: string
-          parsed?: Json | null
-          platform_id?: string | null
-          raw_input: string
-          status?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          kind_id?: string | null
-          model_used?: string | null
-          owner_id?: string
-          parsed?: Json | null
-          platform_id?: string | null
-          raw_input?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "import_batches_kind_id_fkey"
-            columns: ["kind_id"]
-            isOneToOne: false
-            referencedRelation: "record_kinds"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "import_batches_platform_id_fkey"
-            columns: ["platform_id"]
-            isOneToOne: false
-            referencedRelation: "platforms"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      platform_accounts: {
-        Row: {
-          created_at: string
-          credential_secret_name: string | null
-          handle: string
-          id: string
-          last_synced_at: string | null
-          owner_id: string
-          platform_id: string
-          sync_enabled: boolean
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          credential_secret_name?: string | null
-          handle: string
-          id?: string
-          last_synced_at?: string | null
-          owner_id?: string
-          platform_id: string
-          sync_enabled?: boolean
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          credential_secret_name?: string | null
-          handle?: string
-          id?: string
-          last_synced_at?: string | null
-          owner_id?: string
-          platform_id?: string
-          sync_enabled?: boolean
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "platform_accounts_platform_id_fkey"
-            columns: ["platform_id"]
-            isOneToOne: false
-            referencedRelation: "platforms"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      platforms: {
-        Row: {
-          brand_color: string
           category: string
           created_at: string
-          icon_kind: string
-          icon_ref: string
+          credential_url: string | null
+          date_label: string
           id: string
-          import_hint: string | null
-          name: string
-          slug: string
+          is_published: boolean
+          issuer: string
+          preview_image: string | null
           sort_order: number
-          sync_adapter: string | null
+          status: string
+          summary: string
+          title: string
           updated_at: string
-          url: string
         }
         Insert: {
-          brand_color: string
           category: string
+          created_at?: string
+          credential_url?: string | null
+          date_label: string
+          id: string
+          is_published?: boolean
+          issuer: string
+          preview_image?: string | null
+          sort_order?: number
+          status: string
+          summary: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          credential_url?: string | null
+          date_label?: string
+          id?: string
+          is_published?: boolean
+          issuer?: string
+          preview_image?: string | null
+          sort_order?: number
+          status?: string
+          summary?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      project_skills: {
+        Row: {
+          project_id: string
+          skill_key: string
+          sort_order: number
+        }
+        Insert: {
+          project_id: string
+          skill_key: string
+          sort_order?: number
+        }
+        Update: {
+          project_id?: string
+          skill_key?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_skills_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_skills_skill_key_fkey"
+            columns: ["skill_key"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["key"]
+          }
+        ]
+      }
+      projects: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          devpost_url: string | null
+          featured: boolean
+          featured_order: number | null
+          github_url: string | null
+          id: string
+          is_published: boolean
+          live_url: string | null
+          preview_gif: string | null
+          preview_image: string | null
+          preview_images: string[]
+          preview_video: string | null
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+          writeup_url: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          devpost_url?: string | null
+          featured?: boolean
+          featured_order?: number | null
+          github_url?: string | null
+          id: string
+          is_published?: boolean
+          live_url?: string | null
+          preview_gif?: string | null
+          preview_image?: string | null
+          preview_images?: string[]
+          preview_video?: string | null
+          sort_order?: number
+          status: string
+          title: string
+          updated_at?: string
+          writeup_url?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          devpost_url?: string | null
+          featured?: boolean
+          featured_order?: number | null
+          github_url?: string | null
+          id?: string
+          is_published?: boolean
+          live_url?: string | null
+          preview_gif?: string | null
+          preview_image?: string | null
+          preview_images?: string[]
+          preview_video?: string | null
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+          writeup_url?: string | null
+        }
+        Relationships: []
+      }
+      site_profile: {
+        Row: {
+          contact_availability_text: string
+          contact_focus_text: string
+          cv_url: string
+          detailed_about_paragraphs: string[]
+          detailed_about_title: string
+          hero_bio: string
+          hero_headline: string
+          hero_status_messages: string[]
+          hero_subtitle: string
+          home_about_paragraphs: string[]
+          home_about_title: string
+          id: string
+          owner_name: string
+          portrait_url: string
+          security_values: string[]
+          static_stats: Json
+          updated_at: string
+        }
+        Insert: {
+          contact_availability_text: string
+          contact_focus_text: string
+          cv_url: string
+          detailed_about_paragraphs?: string[]
+          detailed_about_title: string
+          hero_bio: string
+          hero_headline: string
+          hero_status_messages?: string[]
+          hero_subtitle: string
+          home_about_paragraphs?: string[]
+          home_about_title: string
+          id?: string
+          owner_name: string
+          portrait_url: string
+          security_values?: string[]
+          static_stats?: Json
+          updated_at?: string
+        }
+        Update: {
+          contact_availability_text?: string
+          contact_focus_text?: string
+          cv_url?: string
+          detailed_about_paragraphs?: string[]
+          detailed_about_title?: string
+          hero_bio?: string
+          hero_headline?: string
+          hero_status_messages?: string[]
+          hero_subtitle?: string
+          home_about_paragraphs?: string[]
+          home_about_title?: string
+          id?: string
+          owner_name?: string
+          portrait_url?: string
+          security_values?: string[]
+          static_stats?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      skills: {
+        Row: {
+          color: string
+          created_at: string
+          icon_kind: string
+          icon_ref: string
+          is_published: boolean
+          key: string
+          label: string
+          show_in_marquee: boolean
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string
           created_at?: string
           icon_kind: string
           icon_ref: string
-          id?: string
-          import_hint?: string | null
-          name: string
-          slug: string
+          is_published?: boolean
+          key: string
+          label: string
+          show_in_marquee?: boolean
           sort_order?: number
-          sync_adapter?: string | null
           updated_at?: string
-          url: string
         }
         Update: {
-          brand_color?: string
-          category?: string
+          color?: string
           created_at?: string
           icon_kind?: string
           icon_ref?: string
-          id?: string
-          import_hint?: string | null
-          name?: string
-          slug?: string
+          is_published?: boolean
+          key?: string
+          label?: string
+          show_in_marquee?: boolean
           sort_order?: number
-          sync_adapter?: string | null
-          updated_at?: string
-          url?: string
-        }
-        Relationships: []
-      }
-      record_kinds: {
-        Row: {
-          capabilities: string[]
-          color: string | null
-          created_at: string
-          default_status: string
-          done_statuses: string[]
-          field_schema: Json
-          icon: string | null
-          id: string
-          is_system: boolean
-          name: string
-          owner_id: string
-          plural_name: string
-          slug: string
-          sort_order: number
-          statuses: string[]
-          updated_at: string
-        }
-        Insert: {
-          capabilities?: string[]
-          color?: string | null
-          created_at?: string
-          default_status: string
-          done_statuses?: string[]
-          field_schema?: Json
-          icon?: string | null
-          id?: string
-          is_system?: boolean
-          name: string
-          owner_id?: string
-          plural_name: string
-          slug: string
-          sort_order?: number
-          statuses: string[]
-          updated_at?: string
-        }
-        Update: {
-          capabilities?: string[]
-          color?: string | null
-          created_at?: string
-          default_status?: string
-          done_statuses?: string[]
-          field_schema?: Json
-          icon?: string | null
-          id?: string
-          is_system?: boolean
-          name?: string
-          owner_id?: string
-          plural_name?: string
-          slug?: string
-          sort_order?: number
-          statuses?: string[]
           updated_at?: string
         }
         Relationships: []
       }
-      record_links: {
+      social_links: {
         Row: {
           created_at: string
-          from_id: string
+          description: string
+          href: string
+          icon_kind: string
+          icon_ref: string
           id: string
-          note: string | null
-          owner_id: string
-          rel: string
-          to_id: string
-        }
-        Insert: {
-          created_at?: string
-          from_id: string
-          id?: string
-          note?: string | null
-          owner_id?: string
-          rel: string
-          to_id: string
-        }
-        Update: {
-          created_at?: string
-          from_id?: string
-          id?: string
-          note?: string | null
-          owner_id?: string
-          rel?: string
-          to_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "record_links_from_id_fkey"
-            columns: ["from_id"]
-            isOneToOne: false
-            referencedRelation: "public_entries"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "record_links_from_id_fkey"
-            columns: ["from_id"]
-            isOneToOne: false
-            referencedRelation: "public_records"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "record_links_from_id_fkey"
-            columns: ["from_id"]
-            isOneToOne: false
-            referencedRelation: "records"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "record_links_to_id_fkey"
-            columns: ["to_id"]
-            isOneToOne: false
-            referencedRelation: "public_entries"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "record_links_to_id_fkey"
-            columns: ["to_id"]
-            isOneToOne: false
-            referencedRelation: "public_records"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "record_links_to_id_fkey"
-            columns: ["to_id"]
-            isOneToOne: false
-            referencedRelation: "records"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      records: {
-        Row: {
-          body: string | null
-          completed_on: string | null
-          created_at: string
-          data: Json
-          external_id: string | null
-          id: string
-          is_public: boolean
-          kind_id: string
-          minutes_spent: number | null
-          notes: string | null
-          owner_id: string
-          parent_id: string | null
-          platform_id: string | null
-          rank: number | null
-          rank_label: string | null
-          slug: string | null
+          is_published: boolean
+          label: string
           sort_order: number
-          source: string
-          started_on: string | null
-          status: string
-          summary: string | null
-          synced_at: string | null
-          tags: string[]
-          title: string
           updated_at: string
-          url: string | null
-          writeup_generated_at: string | null
-          writeup_model: string | null
         }
         Insert: {
-          body?: string | null
-          completed_on?: string | null
           created_at?: string
-          data?: Json
-          external_id?: string | null
+          description?: string
+          href: string
+          icon_kind: string
+          icon_ref: string
           id?: string
-          is_public?: boolean
-          kind_id: string
-          minutes_spent?: number | null
-          notes?: string | null
-          owner_id?: string
-          parent_id?: string | null
-          platform_id?: string | null
-          rank?: number | null
-          rank_label?: string | null
-          slug?: string | null
+          is_published?: boolean
+          label: string
           sort_order?: number
-          source?: string
-          started_on?: string | null
-          status?: string
-          summary?: string | null
-          synced_at?: string | null
-          tags?: string[]
-          title: string
           updated_at?: string
-          url?: string | null
-          writeup_generated_at?: string | null
-          writeup_model?: string | null
         }
         Update: {
-          body?: string | null
-          completed_on?: string | null
           created_at?: string
-          data?: Json
-          external_id?: string | null
+          description?: string
+          href?: string
+          icon_kind?: string
+          icon_ref?: string
           id?: string
-          is_public?: boolean
-          kind_id?: string
-          minutes_spent?: number | null
-          notes?: string | null
-          owner_id?: string
-          parent_id?: string | null
-          platform_id?: string | null
-          rank?: number | null
-          rank_label?: string | null
-          slug?: string | null
+          is_published?: boolean
+          label?: string
           sort_order?: number
-          source?: string
-          started_on?: string | null
-          status?: string
-          summary?: string | null
-          synced_at?: string | null
-          tags?: string[]
-          title?: string
           updated_at?: string
-          url?: string | null
-          writeup_generated_at?: string | null
-          writeup_model?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "entries_platform_id_fkey"
-            columns: ["platform_id"]
-            isOneToOne: false
-            referencedRelation: "platforms"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_kind_id_fkey"
-            columns: ["kind_id"]
-            isOneToOne: false
-            referencedRelation: "record_kinds"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "public_entries"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "public_records"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "records"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      sync_runs: {
-        Row: {
-          entries_created: number
-          entries_updated: number
-          error_text: string | null
-          finished_at: string | null
-          id: string
-          owner_id: string
-          platform_id: string
-          started_at: string
-          status: string
-        }
-        Insert: {
-          entries_created?: number
-          entries_updated?: number
-          error_text?: string | null
-          finished_at?: string | null
-          id?: string
-          owner_id?: string
-          platform_id: string
-          started_at?: string
-          status?: string
-        }
-        Update: {
-          entries_created?: number
-          entries_updated?: number
-          error_text?: string | null
-          finished_at?: string | null
-          id?: string
-          owner_id?: string
-          platform_id?: string
-          started_at?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sync_runs_platform_id_fkey"
-            columns: ["platform_id"]
-            isOneToOne: false
-            referencedRelation: "platforms"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Views: {
-      public_entries: {
-        Row: {
-          category: string | null
-          challenge_name: string | null
-          date_completed: string | null
-          difficulty: string | null
-          difficulty_rank: number | null
-          id: string | null
-          platform_id: string | null
-          portfolio_writeup: string | null
-          problem_url: string | null
-          tags: string[] | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "entries_platform_id_fkey"
-            columns: ["platform_id"]
-            isOneToOne: false
-            referencedRelation: "platforms"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      public_records: {
-        Row: {
-          body: string | null
-          completed_on: string | null
-          data: Json | null
-          id: string | null
-          kind: string | null
-          kind_id: string | null
-          kind_name: string | null
-          parent_id: string | null
-          platform_id: string | null
-          rank: number | null
-          rank_label: string | null
-          slug: string | null
-          started_on: string | null
-          summary: string | null
-          tags: string[] | null
-          title: string | null
-          url: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "entries_platform_id_fkey"
-            columns: ["platform_id"]
-            isOneToOne: false
-            referencedRelation: "platforms"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_kind_id_fkey"
-            columns: ["kind_id"]
-            isOneToOne: false
-            referencedRelation: "record_kinds"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "public_entries"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "public_records"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "records_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "records"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      tag_usage: {
-        Row: {
-          tag: string | null
-          usage_count: number | null
-        }
-        Relationships: []
-      }
-      time_rollup: {
-        Row: {
-          kind: string | null
-          minutes: number | null
-          occurred_on: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
-      compute_stats_snapshot: { Args: { owner: string }; Returns: Json }
       is_owner: { Args: never; Returns: boolean }
       owner_id: { Args: never; Returns: string }
-      review_prefill: {
-        Args: { owner: string; window_end: string; window_start: string }
-        Returns: Json
-      }
-      stats_activity: {
-        Args: {
-          bucket: string
-          from_date: string
-          kind?: string
-          owner: string
-          to_date: string
-        }
-        Returns: {
-          bucket_start: string
-          count: number
-        }[]
-      }
-      stats_by_field: {
-        Args: { field: string; kind?: string; owner: string }
-        Returns: {
-          count: number
-          value: string
-        }[]
-      }
-      stats_by_platform: {
-        Args: { kind?: string; owner: string }
-        Returns: {
-          count: number
-          platform_id: string
-          platform_name: string
-        }[]
-      }
-      stats_by_rank: {
-        Args: { kind?: string; owner: string }
-        Returns: {
-          count: number
-          rank: number
-        }[]
-      }
-      stats_by_tag: {
-        Args: { kind?: string; limit?: number; owner: string }
-        Returns: {
-          count: number
-          tag: string
-        }[]
-      }
-      stats_kpis: {
-        Args: { kind?: string; owner: string }
-        Returns: {
-          current_streak: number
-          done_this_month: number
-          longest_streak: number
-          total_done: number
-        }[]
-      }
     }
     Enums: {
       [_ in never]: never

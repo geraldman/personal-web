@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import { OWNER_NAME, SITE_URL, SOCIAL_LINKS } from "@/lib/constants";
+import { OWNER_NAME, SITE_URL } from "@/lib/constants";
+import { getSiteProfileAndLinks } from "@/lib/cms";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -55,23 +56,33 @@ export const metadata: Metadata = {
         alt: "Gerald Manurung - Security-focused Informatics Student & Full-Stack Engineer",
         type: "image/webp",
       },
-    ]
+    ],
   },
 };
 
-export default function RootLayout({
+function resolveAbsoluteUrl(url: string): string {
+  try {
+    return new URL(url, SITE_URL).toString();
+  } catch {
+    return new URL("/assets/gerald.webp", SITE_URL).toString();
+  }
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { profile, socialLinks } = await getSiteProfileAndLinks();
+
   const personJsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Person",
     name: "Gerald Manurung",
     url: SITE_URL,
-    image: new URL("/assets/gerald.webp", SITE_URL).toString(),
-    jobTitle: "Security-focused Informatics Student & Full-Stack Engineer.",
-    sameAs: SOCIAL_LINKS.map((link) => link.href),
+    image: resolveAbsoluteUrl(profile.portrait_url),
+    jobTitle: profile.hero_subtitle,
+    sameAs: socialLinks.map((link) => link.href),
   });
 
   return (
@@ -89,7 +100,7 @@ export default function RootLayout({
       <body className="min-h-full bg-[var(--color-bg)] text-[var(--color-text-primary)]">
         <Navbar />
         <main>{children}</main>
-        <Footer />
+        <Footer socialLinks={socialLinks} />
       </body>
     </html>
   );

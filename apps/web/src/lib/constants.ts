@@ -1,4 +1,4 @@
-import { NavLink, SocialLink, StatTickerItem } from "@/types";
+import { CmsStaticStats, NavLink, SocialLink, StatTickerItem } from "@/types";
 import { fetchGithubCommit } from "./github-commit-fetch";
 
 export const OWNER_NAME = "Gerald";
@@ -39,19 +39,22 @@ export const STATIC_STATS = {
 
 const activateGithubStat = true; // replace true in prod
 
-export async function getStatTicker() {
+export async function getStatTicker(stats?: CmsStaticStats) {
   const commitCount = activateGithubStat ? await fetchGithubCommit() : 100;
+  const projectsLabel = stats?.projects_label ?? STATIC_STATS.projects;
+  const yearsCount = stats?.years_count ?? STATIC_STATS.years;
+  const uptimeLabel = stats?.uptime_label ?? STATIC_STATS.certificates;
 
   return [
     {
       id: "projects",
-      value: STATIC_STATS.projects,
+      value: projectsLabel,
       description: "Shipped projects",
       icon: "projects",
     },
     {
       id: "years",
-      value: `${STATIC_STATS.years}+`,
+      value: `${yearsCount}+`,
       description: "Years building production systems",
       icon: "years",
     },
@@ -63,7 +66,7 @@ export async function getStatTicker() {
     },
     {
       id: "certificates",
-      value: `${STATIC_STATS.certificates}`,
+      value: uptimeLabel,
       description: "Performance uptime",
       icon: "certificates",
     },

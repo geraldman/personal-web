@@ -1,7 +1,10 @@
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ProjectsGrid } from "@/components/sections/ProjectsGrid";
+import { getPublishedProjects } from "@/lib/cms";
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const projects = await getPublishedProjects();
+
   return (
     <>
       <PageHeader
@@ -9,7 +12,7 @@ export default function ProjectsPage() {
         title="Projects"
         description="Web engineering, security tooling, and CTF work, organized by category."
       />
-      <ProjectsGrid />
+      <ProjectsGrid projects={projects} />
     </>
   );
 }

@@ -268,7 +268,11 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {project.stack.map((item) => (
-                      <TechIcon key={`${project.id}-modal-${item}`} name={item} />
+                      <TechIcon
+                        key={`${project.id}-modal-${item}`}
+                        name={item}
+                        skill={project.resolvedStack?.find((s) => s.key === item)}
+                      />
                     ))}
                   </div>
 

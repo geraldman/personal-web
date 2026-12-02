@@ -1,0 +1,209 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { CertificateRow } from "@/lib/cms-types";
+import {
+  deleteCertificate,
+  reorderCertificate,
+  toggleCertificatePublished,
+} from "@/lib/actions/certificates";
+import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { EmptyState } from "@/components/shared/EmptyState";
+
+export function CertificatesTable({ certificates }: { certificates: CertificateRow[] }) {
+  const router = useRouter();
+  const [category, setCategory] = useState<string>("all");
+  const [status, setStatus] = useState<string>("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+
+  const filtered = certificates.filter((c) => {
+    if (category !== "all" && c.category !== category) return false;
+    if (status !== "all" && c.status !== status) return false;
+    return true;
+  });
+
+  async function runAction(
+    id: string,
+    fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
+  ) {
+    setBusyId(id);
+    setError(null);
+    try {
+      const res = await fn();
+      if (!res.ok) {
+        setError(res.error ?? "Action failed.");
+        return;
+      }
+      if (res.revalidateWarning) setWarning(res.revalidateWarning);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <RevalidateBanner warning={warning} onDismiss={() => setWarning(null)} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(["all", "web", "security", "community"] as const).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`min-h-[38px] rounded-md border px-3 text-xs capitalize ${
+                category === cat
+                  ? "border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]"
+                  : "border-[var(--color-border)] text-[var(--color-text-muted)]"
+              }`}
+            >
+              {cat === "all" ? "All Categories" : cat}
+            </button>
+          ))}
+        </div>
+
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="min-h-[38px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-primary)]"
+        >
+          <option value="all">All Statuses</option>
+          <option value="completed">completed</option>
+          <option value="in-progress">in-progress</option>
+          <option value="planned">planned</option>
+        </select>
+      </div>
+
+      {error && (
+        <div className="rounded-md border border-[var(--color-danger)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-danger)]">
+          {error}
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="No matching certificates"
+          description="Add a certificate or adjust filters."
+          actionHref="/certificates/new"
+          actionLabel="+ New Certificate"
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-md border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-[var(--color-border)] font-mono text-xs uppercase tracking-wider text-[var(--color-text-muted)]">
+                <th className="p-3">Order</th>
+                <th className="p-3">Title</th>
+                <th className="p-3">Issuer</th>
+                <th className="p-3">Category</th>
+                <th className="p-3">Status</th>
+                <th className="p-3">Date</th>
+                <th className="p-3">State</th>
+                <th className="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((cert, idx) => {
+                const busy = busyId === cert.id;
+                const reorderDisabled = busy || category !== "all" || status !== "all";
+                return (
+                  <tr
+                    key={cert.id}
+                    className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface-hover)]"
+                  >
+                    <td className="p-3">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={reorderDisabled || idx === 0}
+                          onClick={() => runAction(cert.id, () => reorderCertificate(cert.id, "up"))}
+                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reorderDisabled || idx === filtered.length - 1}
+                          onClick={() => runAction(cert.id, () => reorderCertificate(cert.id, "down"))}
+                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <Link
+                        href={`/certificates/${cert.id}`}
+                        className="font-medium text-[var(--color-text-primary)] hover:underline"
+                      >
+                        {cert.title}
+                      </Link>
+                      <p className="font-mono text-xs text-[var(--color-text-muted)]">
+                        /{cert.id}
+                      </p>
+                    </td>
+                    <td className="p-3 text-xs text-[var(--color-text-secondary)]">{cert.issuer}</td>
+                    <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
+                      {cert.category}
+                    </td>
+                    <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
+                      {cert.status}
+                    </td>
+                    <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
+                      {cert.date_label}
+                    </td>
+                    <td className="p-3">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runAction(cert.id, () =>
+                            toggleCertificatePublished(cert.id, !cert.is_published),
+                          )
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                          cert.is_published
+                            ? "border-[var(--color-success)] text-[var(--color-success)]"
+                            : "border-[var(--color-warning)] text-[var(--color-warning)]"
+                        }`}
+                      >
+                        {cert.is_published ? "Published" : "Draft"}
+                      </button>
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <Link
+                          href={`/certificates/${cert.id}`}
+                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (window.confirm(`Delete certificate "${cert.title}"?`)) {
+                              void runAction(cert.id, () => deleteCertificate(cert.id));
+                            }
+                          }}
+                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -2,8 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiGitCommit } from "react-icons/fi";
 import { SOCIAL_LINKS } from "@/lib/constants";
+import type { SocialLink } from "@/types";
 
-export function Footer() {
+export function Footer({
+  socialLinks = SOCIAL_LINKS,
+}: {
+  socialLinks?: SocialLink[];
+}) {
   const commitSha =
     process.env.NEXT_PUBLIC_GIT_SHA ??
     process.env.VERCEL_GIT_COMMIT_SHA ??
@@ -16,7 +21,7 @@ export function Footer() {
   return (
     <footer className="border-t border-[var(--color-border)] px-4 py-8 md:px-6">
       <div className="container-width flex flex-col items-center justify-between gap-6 md:flex-row">
-        <div className="flex items-center gap-3 flex-col md:flex-row">
+        <div className="flex flex-col items-center gap-3 md:flex-row">
           <Image src="/assets/logo.png" alt="Gerald" width={35} height={35} />
           <p className="text-sm text-[var(--color-text-secondary)]">
             Copyright {new Date().getFullYear()} Gerald. Made with passion.
@@ -24,7 +29,7 @@ export function Footer() {
         </div>
 
         <nav className="flex flex-wrap items-center justify-center gap-4">
-          {SOCIAL_LINKS.map((link) => (
+          {socialLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}

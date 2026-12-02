@@ -14,7 +14,7 @@ export default async function LoginPage({
   } = await supabase.auth.getUser();
 
   if (user && isOwner(user)) {
-    redirect("/entries");
+    redirect("/");
   }
 
   const { error } = await searchParams;

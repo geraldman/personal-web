@@ -124,7 +124,11 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
 
         <div className="mt-4 flex flex-wrap gap-2">
           {shownStack.slice(0, hiddenCount > 0 ? 5 : 6).map((item) => (
-            <TechIcon key={`${project.id}-${item}`} name={item} />
+            <TechIcon
+              key={`${project.id}-${item}`}
+              name={item}
+              skill={project.resolvedStack?.find((s) => s.key === item)}
+            />
           ))}
           {hiddenCount > 0 ? (
             <span className="inline-flex h-8 items-center justify-center rounded-full border border-[var(--color-border)] px-2 font-mono text-[10px] text-[var(--color-text-secondary)]">
