@@ -26,15 +26,23 @@ Companion docs (read before implementing):
 | Blog | MDX bodies stay in repo; metadata only in DB |
 | Sequencing | Tracker first, CMS migration second |
 | Sync | Official APIs only; assisted import for ToS-restricted platforms |
-| Design | Match the **real** monochrome system, not AGENTS.md |
+| Design | Dark-only monochrome matching production `apps/web/src/app/globals.css` (17 `--color-*` tokens) |
 | LLM | Gemini `gemini-3.5-flash-lite` behind a provider abstraction |
 
 ## 2. Two corrections the research forced
 
-**The design system is monochrome, not electric blue.** `--color-accent` is `#f2f2ee`
-(near-white) on `#050508`. Fonts come from `next/font/google`, not the `geist` package.
-AGENTS.md documents a design that does not exist. Fixing AGENTS.md is Phase 0.5 — it must
-happen before any dashboard UI is written, or every future agent repeats the mistake.
+**The design system is dark-only monochrome, not electric blue.** Production `apps/web/src/app/globals.css`
+defines 17 `--color-*` tokens: surfaces (`--color-bg: #050508`, `--color-bg-secondary: #0a0a10`,
+`--color-surface: #0d0d14`, `--color-surface-hover: #12121c`), white-alpha borders (`--color-border:
+rgba(255, 255, 255, 0.14)`, `--color-border-hover: rgba(255, 255, 255, 0.34)`), monochrome accents
+(`--color-accent: #f2f2ee`, `--color-accent-secondary: #ffffff`, `--color-accent-dark: #9c9c95`,
+`--color-accent-dim: rgba(255, 255, 255, 0.12)`, `--color-accent-glow: rgba(255, 255, 255, 0.28)`),
+text (`--color-text-primary: #f5f5f2`, `--color-text-secondary: #b2b2ac`, `--color-text-muted: #6f6f6a`),
+and semantic status colors (`--color-success: #00e5a0`, `--color-warning: #f0b429`,
+`--color-danger: #ff4d6a`). `apps/dashboard/src/app/globals.css` ports all 17 `--color-*` tokens
+verbatim and omits the 37 `--brand-*` tokens (platform colors come from `platforms.brand_color`).
+Fonts come from `next/font/google`, not the `geist` package. Phase 0.5 (`apps/web/AGENTS.md`)
+corrected the stale root `AGENTS.md` before dashboard UI work began.
 
 **Three of the sync targets have hostile ToS.** LeetCode bans scraping outright; HackTheBox
 bans "compiling data from API responses into any dataset"; TryHackMe bans automated access

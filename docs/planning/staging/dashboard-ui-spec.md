@@ -10,6 +10,51 @@ No JSX or route code is written here — this stages only.
 
 ---
 
+## Color system (production contract)
+
+Dark-only monochrome palette, ported verbatim from production `apps/web/src/app/globals.css` into
+`apps/dashboard/src/app/globals.css` (no light mode, no theme toggle, no blue or cyan):
+
+```css
+--color-bg: #050508;
+--color-bg-secondary: #0a0a10;
+--color-surface: #0d0d14;
+--color-surface-hover: #12121c;
+--color-border: rgba(255, 255, 255, 0.14);
+--color-border-hover: rgba(255, 255, 255, 0.34);
+--color-accent: #f2f2ee;
+--color-accent-secondary: #ffffff;
+--color-accent-dark: #9c9c95;
+--color-accent-dim: rgba(255, 255, 255, 0.12);
+--color-accent-glow: rgba(255, 255, 255, 0.28);
+--color-text-primary: #f5f5f2;
+--color-text-secondary: #b2b2ac;
+--color-text-muted: #6f6f6a;
+--color-success: #00e5a0;
+--color-warning: #f0b429;
+--color-danger: #ff4d6a;
+```
+
+- **Color-bearing utilities & base rules:** `body` (`background: var(--color-bg); color: var(--color-text-primary);`),
+  `::selection` (`background: var(--color-accent-dim); color: var(--color-text-primary);`), `.glass`
+  (`rgba(13, 13, 20, 0.75)` + `1px solid var(--color-border)` + `blur(14px)`), `.glow`
+  (`0 0 28px var(--color-accent-glow)`), `.text-gradient` (`--color-accent` →
+  `--color-accent-secondary` at `112deg`), and `.overlay-scrollbar` (thumb
+  `var(--color-border-hover)`, hover `var(--color-accent-dim)`, track `transparent`).
+- **`@theme inline`:** Registers zero color tokens (only `--font-sans`, `--font-mono`,
+  `--breakpoint-xs: 480px`). Use arbitrary `var(--color-*)` utilities, never Tailwind color classes
+  and never hex literals in components.
+- **Hue rules:** `--color-success`, `--color-warning`, and `--color-danger` are for status only;
+  charts use monochrome opacity/lightness ramps off `--color-accent` (no categorical hue palette);
+  `platforms.brand_color` is applied inline on `PlatformIcon` (the 37 `--brand-*` tokens from
+  `apps/web/src/app/globals.css` are deliberately not ported); `record_kinds.color` stores a
+  `--color-*` token suffix (e.g. `'accent'`), never a hex literal.
+- **Undefined tokens banned:** `--color-text-tertiary` and `--color-border-strong` do **not** exist
+  in production `globals.css`. Always use `--color-text-muted` (`#6f6f6a`) and
+  `--color-border-hover` (`rgba(255, 255, 255, 0.34)`).
+
+---
+
 ## Routes
 
 ### `(admin)/` → redirect to `/entries`
@@ -194,7 +239,7 @@ renders for a logged-out visitor.
   `'initial'` — platforms with no matching icon (CTFtime, picoCTF, at minimum) — render a
   text/initial badge, same graceful-degradation fallback `TechIcon.tsx` already does for unknown
   keys. `brand_color` from the `platforms` row is applied inline, not from a CSS var (this is why
-  `--brand-*` tokens are deliberately not ported into `dashboard-globals.css`).
+  the 37 `--brand-*` tokens are deliberately not ported into `dashboard-globals.css`).
 - **`StatTile`** — KPI display, skeleton variant.
 - **`EmptyState`** — parameterized by message + optional CTA; used across entries-list-empty,
   filtered-to-zero, stats-empty, public-view-empty. One component, different copy/props per call

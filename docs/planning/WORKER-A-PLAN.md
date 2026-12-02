@@ -40,8 +40,8 @@ Must document, verbatim from the audit:
 
 | Topic | The truth |
 |---|---|
-| Palette | Monochrome. `--color-accent: #f2f2ee`, `--color-accent-secondary: #ffffff`, borders `rgba(255,255,255,0.14 / 0.34)`. No blue. No cyan. |
-| `--brand-*` | ~30 tokens, one per tech logo, consumed by `src/lib/techIcons.tsx`. AGENTS.md does not mention this category at all. |
+| Palette | Dark-only monochrome (17 `--color-*` tokens, no blue/cyan): bg/surfaces `--color-bg: #050508`, `--color-bg-secondary: #0a0a10`, `--color-surface: #0d0d14`, `--color-surface-hover: #12121c`; borders `--color-border: rgba(255, 255, 255, 0.14)`, `--color-border-hover: rgba(255, 255, 255, 0.34)`; accents `--color-accent: #f2f2ee`, `--color-accent-secondary: #ffffff`, `--color-accent-dark: #9c9c95`, `--color-accent-dim: rgba(255, 255, 255, 0.12)`, `--color-accent-glow: rgba(255, 255, 255, 0.28)`; text `--color-text-primary: #f5f5f2`, `--color-text-secondary: #b2b2ac`, `--color-text-muted: #6f6f6a`; semantic `--color-success: #00e5a0`, `--color-warning: #f0b429`, `--color-danger: #ff4d6a`. |
+| `--brand-*` | 37 tokens, one per tech logo, consumed by `src/lib/techIcons.tsx`. AGENTS.md does not mention this category at all. |
 | Fonts | `next/font/google` — `Geist` + `Geist_Mono` in `src/app/layout.tsx`, `preload: false`. The `geist` npm package is a dependency but is **not** the font source. Delete the ban on `next/font/google`. |
 | `@theme inline` | Exactly three tokens: `--font-sans`, `--font-mono`, `--breakpoint-xs: 480px`. No color tokens registered — components use `text-[var(--color-text-primary)]` arbitrary values. |
 | Utilities | `.glass`, `.glow`, `.text-gradient`, `.overlay-scrollbar` (opt-in scrollbar, not a global base style). |
@@ -68,7 +68,7 @@ The design-token contract for `apps/dashboard`, ported from `apps/web/src/app/gl
 - **Port:** the full `--color-*` block, `--max-width`, `--nav-height`, the
   `--font-body`/`--font-code` indirection, the `@theme inline` block, `@layer base`, and
   `.glass` / `.glow` / `.text-gradient` / `.overlay-scrollbar`.
-- **Do not port** the ~30 `--brand-*` tokens. Platform brand colors live in the `platforms` table
+- **Do not port** the 37 `--brand-*` tokens. Platform brand colors live in the `platforms` table
   as a `brand_color` column (`MASTER-PLAN.md` section 4) and are applied inline from data.
   Duplicating them as CSS vars creates a second source of truth the CMS cannot edit.
 - **Do not port** the navbar boot sequence or `NavbarLoader.module.css`. The dashboard is an
@@ -183,7 +183,8 @@ Supabase free-tier egress budget (5 GB/mo).
 
 Chart color: the palette is monochrome. Use opacity and lightness ramps off `--color-accent`,
 plus the three semantic colors (`--color-success`, `--color-warning`, `--color-danger`) for
-status only. Do not introduce a categorical hue palette — it would be the only color on the site.
+status only, and `--color-surface`, `--color-border`, `--color-text-secondary` for tooltips,
+grids, and axes. Do not introduce a categorical hue palette — it would be the only color on the site.
 
 ---
 
@@ -218,7 +219,8 @@ already documented in `portfolio-data-inventory.md`:
 - No AI or Claude attribution in any repo-visible content — code, comments, or docs.
 - Never write outside your owned paths. If you need something in worker-b's tree, ask through
   the orchestrator; do not edit it.
-- `var(--color-*)` for every color. No hex literals in components.
-- Verify design claims against `apps/web/src/app/globals.css`, **never** against AGENTS.md until
-  Phase 0.5 has landed.
+- `var(--color-*)` for every color using only the 17 defined tokens. No hex literals in components
+  and no undefined tokens (`--color-text-tertiary`, `--color-border-strong` — use
+  `--color-text-muted` and `--color-border-hover` instead).
+- Verify design claims against `apps/web/src/app/globals.css` and `apps/dashboard/src/app/globals.css`.
 - Raise ambiguity to the orchestrator. Do not guess and proceed.

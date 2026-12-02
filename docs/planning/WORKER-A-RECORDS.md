@@ -173,8 +173,16 @@ shape SQL does not return, ask worker-b for a function; do not aggregate client-
 - **Skeleton-first UI** (`EXECUTION-PLAN.md` §6). Structure, not visual design. Gerald refactors
   the UI of both apps later; polish now gets thrown away. The generic renderer is *structural*
   work and is exactly what that refactor will work through, so it is in scope.
-- Monochrome tokens only — `var(--color-*)`, `.glass`, `.glow`. **No hex literals**, no per-screen
-  colour decisions. `record_kinds.color` holds a token name, never a hex value.
+- Monochrome tokens only — use only the 17 defined `--color-*` tokens in
+  `apps/dashboard/src/app/globals.css` (mirrored from `apps/web/src/app/globals.css`: `--color-bg`,
+  `--color-bg-secondary`, `--color-surface`, `--color-surface-hover`, `--color-border`,
+  `--color-border-hover`, `--color-accent`, `--color-accent-secondary`, `--color-accent-dark`,
+  `--color-accent-dim`, `--color-accent-glow`, `--color-text-primary`, `--color-text-secondary`,
+  `--color-text-muted`, `--color-success`, `--color-warning`, `--color-danger`) plus `.glass`,
+  `.glow`, `.text-gradient`, and `.overlay-scrollbar`. **No hex literals**, no per-screen colour
+  decisions, and no undefined tokens (`--color-text-tertiary` and `--color-border-strong` do not
+  exist — use `--color-text-muted` and `--color-border-hover`). `record_kinds.color` holds a
+  `--color-*` token suffix (e.g. `'accent'`), never a hex value.
 - `npm` runs from inside `apps/dashboard` only. Dev server is port 3001 (`next dev -p 3001`) —
   the auth redirect list is configured for exactly that.
 - **Never `git commit` / `git push`.** No AI attribution anywhere repo-visible.

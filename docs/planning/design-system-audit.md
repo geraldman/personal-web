@@ -80,10 +80,10 @@ Files read: `src/app/globals.css`, `src/app/layout.tsx`, `src/mdx-components.tsx
 (near-white), `--color-accent-secondary` is `#ffffff`. There is no blue or cyan anywhere in the
 `--color-*` tokens. `--color-border` and `--color-border-hover` are white-alpha
 (`rgba(255,255,255,…)`), not cyan-alpha. Only the semantic status colors
-(`--color-success`, `--color-warning`, `--color-danger`) and the ~30 `--brand-*` tech-icon
+(`--color-success`, `--color-warning`, `--color-danger`) and the 37 `--brand-*` tech-icon
 colors carry any hue.
 
-`--brand-*` tokens are a category that doesn't exist in the design doc at all — 30 of them,
+`--brand-*` tokens are a category that doesn't exist in the design doc at all — 37 of them,
 one per tech-stack logo, consumed by `src/lib/techIcons.tsx` (see the data-inventory doc).
 
 Layout tokens: `--max-width: 1200px`, `--nav-height: 65px`.
@@ -443,7 +443,7 @@ This section is exhaustive — every place AGENTS.md's `design_system`/`typograp
 5. **`--breakpoint-xs: 480px` is undocumented.** AGENTS.md's `responsiveness.breakpoints` table
    lists only `base/sm/md/lg/xl`; the real `@theme` block registers a fifth, custom breakpoint
    used by the skills marquee.
-6. **Roughly 30 `--brand-*` CSS variables are entirely undocumented.** AGENTS.md's
+6. **37 `--brand-*` CSS variables are entirely undocumented.** AGENTS.md's
    `globals_css_is_source_of_truth.what_goes_here` list has no category for per-tech-stack brand
    colors, but they're a first-class, sizeable chunk of `:root` (section 1) feeding
    `lib/techIcons.tsx`.

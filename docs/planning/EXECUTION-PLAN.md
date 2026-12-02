@@ -192,17 +192,26 @@ Gerald intends to refactor the UI of **both** apps later. Until then, Waves 2 an
 **structure, not visual design**.
 
 - Every route, component and data path gets built for real. Styling stays at placeholder level:
-  the monochrome tokens already in `globals.css` (`var(--color-*)`, `.glass`, `.glow`), plain
-  layout, no bespoke visual work.
+  the exact 17 monochrome `--color-*` tokens mirrored from production `apps/web/src/app/globals.css`
+  into `apps/dashboard/src/app/globals.css` (`--color-bg`, `--color-bg-secondary`,
+  `--color-surface`, `--color-surface-hover`, `--color-border`, `--color-border-hover`,
+  `--color-accent`, `--color-accent-secondary`, `--color-accent-dark`, `--color-accent-dim`,
+  `--color-accent-glow`, `--color-text-primary`, `--color-text-secondary`, `--color-text-muted`,
+  `--color-success`, `--color-warning`, `--color-danger`) plus `.glass`, `.glow`, `.text-gradient`,
+  and `.overlay-scrollbar`, plain layout, no bespoke visual work.
 - **Do not** invest in polish, custom animation, illustration or per-screen art direction — it
   gets thrown away. This overrides "Phase 5 gets real design attention" in `WORKER-A-PLAN.md`;
   the public view still gets correct SEO metadata, OG tags and `sitemap.ts`, because those are
   structure, not styling.
 - Build shared components (`DataTable`, `FilterBar`, `TagInput`, `DifficultyBadge`,
   `PlatformIcon`, `StatTile`, `EmptyState`, skeletons) as the seams the refactor will work
-  through: styling in one place, no hex literals, no color decisions scattered across screens.
-- Charts (Phase 4) still read the SQL aggregates. Use default Recharts styling with token
-  colors; do not hand-tune chart appearance yet.
+  through: styling in one place, no hex literals, no undefined tokens (`--color-text-tertiary`,
+  `--color-border-strong` — use `--color-text-muted` and `--color-border-hover`), and no color
+  decisions scattered across screens.
+- Charts (Phase 4) still read the SQL aggregates. Use default Recharts styling with monochrome
+  ramps off `--color-accent`, `--color-success`/`--color-warning`/`--color-danger` for status only,
+  and `--color-surface`/`--color-border`/`--color-text-secondary` for tooltips, grids, and axes;
+  do not hand-tune chart appearance yet.
 - `apps/web` is **not** in scope. Its refactor is a separate effort after the tracker works.
 
 ## 7. Reporting protocol
