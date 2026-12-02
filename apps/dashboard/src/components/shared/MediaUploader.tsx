@@ -118,6 +118,7 @@ export function MediaUploader({
         .from(PORTFOLIO_MEDIA_BUCKET)
         .uploadToSignedUrl(signJson.path, signJson.token, uploadFile, {
           contentType: uploadMime,
+          cacheControl: "31536000",
         });
 
       if (uploadError) {

@@ -58,7 +58,8 @@ const FALLBACK_SITE_PROFILE: CmsSiteProfile = {
     "Whether I am building AI-driven compliance platforms or secure messaging protocols, my focus remains on bridging the gap between rapid product development and rigorous security standards. Beyond the code, I thrive on solving complex problems where performance, scalability, and security intersect.",
     "My experience in many events has taught me how to lead cross-functional teams and manage technical debt in high-pressure environments. I am committed to building production-ready systems that users can trust, leveraging a modern stack and a security-first mindset to deliver software that stays up and stays secure.",
   ],
-  portrait_url: "/assets/gerald.webp",
+  portrait_url:
+    "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/profile/portrait-gerald.webp",
   static_stats: {
     projects_label: "7+",
     years_count: 2,

@@ -134,22 +134,34 @@ export const techIcons: Record<string, TechIconConfig> = {
   markdown: { icon: SiMarkdown, label: "Markdown", color: "var(--brand-markdown)" },
   python: { icon: SiPython, label: "Python", color: "var(--brand-python)" },
   "python-telegram-bot": {
-    icon: createImageIcon("/assets/icons/python-telegram-bot.svg", "python-telegram-bot"),
+    icon: createImageIcon(
+      "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/skills/python-telegram-bot.svg",
+      "python-telegram-bot",
+    ),
     label: "python-telegram-bot",
     color: "#26A5E4",
   },
   psycopg: {
-    icon: createImageIcon("/assets/icons/psycopg.png", "psycopg"),
+    icon: createImageIcon(
+      "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/skills/psycopg.webp",
+      "psycopg",
+    ),
     label: "psycopg",
     color: "#336791",
   },
   midtrans: {
-    icon: createImageIcon("/assets/icons/midtrans.png", "Midtrans"),
+    icon: createImageIcon(
+      "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/skills/midtrans.webp",
+      "Midtrans",
+    ),
     label: "Midtrans",
     color: "#0BADDC",
   },
   redpanda: {
-    icon: createImageIcon("/assets/icons/redpanda.svg", "Redpanda"),
+    icon: createImageIcon(
+      "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/skills/redpanda.svg",
+      "Redpanda",
+    ),
     label: "Redpanda",
     color: "var(--brand-redpanda)",
   },

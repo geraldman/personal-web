@@ -25,7 +25,9 @@ export async function AboutSection({ profile }: { profile?: CmsSiteProfile }) {
           "My approach is simple: ship value quickly, but never at the expense of trust. I like hard problems where architecture, usability, and security all compete for space.",
           "I combine product-minded development with defensive security engineering to design systems that are fast, maintainable, and hard to exploit.",
         ];
-  const portraitUrl = profile?.portrait_url ?? "/assets/gerald.webp";
+  const portraitUrl =
+    profile?.portrait_url ??
+    "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/profile/portrait-gerald.webp";
 
   return (
     <AnimatedSection id="about" className="bg-[var(--color-bg-secondary)]">

@@ -66,6 +66,7 @@ export function GalleryUploader({ entitySlug, images, onChange }: GalleryUploade
           .from(PORTFOLIO_MEDIA_BUCKET)
           .uploadToSignedUrl(signJson.path, signJson.token, converted.blob, {
             contentType: "image/webp",
+            cacheControl: "31536000",
           });
 
         if (uploadError) {

@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
     .from(PORTFOLIO_MEDIA_BUCKET)
     .upload(path, bytes, {
       contentType: "image/svg+xml",
+      cacheControl: "31536000",
       upsert: false,
     });
 

@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 async function fetchGithubCommitRaw(){
     // 1. Get all your repos
     const repoRes = await fetch("https://api.github.com/users/geraldman/repos?per_page=100", {
-        next: { revalidate: 86400 },
+        next: { revalidate: 3600 },
     });
 
     if(!repoRes.ok) return 0;
@@ -13,7 +13,7 @@ async function fetchGithubCommitRaw(){
     const commitCounts = await Promise.all(
     repos.map(async (repo): Promise<number> => {
         const r = await fetch(`https://api.github.com/repos/geraldman/${repo.name}/commits?per_page=1`,
-            {next : { revalidate: 86400 }}
+            {next : { revalidate: 3600 }}
         );
         if(!r.ok) return 0;
         const link = r.headers.get("link");
@@ -30,5 +30,5 @@ async function fetchGithubCommitRaw(){
 export const fetchGithubCommit = unstable_cache(
     fetchGithubCommitRaw,
     ["github-total-commits"],
-    { revalidate: 86400, tags: ["github-commits"] }
+    { revalidate: 3600, tags: ["github-commits"] }
 );
