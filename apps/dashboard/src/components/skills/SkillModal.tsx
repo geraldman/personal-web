@@ -9,6 +9,7 @@ import {
 import type { SkillIconKind, SkillRow } from "@/lib/cms-types";
 import { upsertSkill } from "@/lib/actions/skills";
 import { MediaUploader } from "@/components/shared/MediaUploader";
+import { Select } from "@/components/shared/Select";
 
 interface SkillModalProps {
   open: boolean;
@@ -181,17 +182,26 @@ export function SkillModal({
                 Built-in Icon
               </label>
               <div className="flex items-center gap-3">
-                <select
+                <Select
+                  surface="bg"
+                  ariaLabel="Built-in skill icon"
+                  className="flex-1"
                   value={iconRef}
-                  onChange={(e) => setIconRef(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  {BUILTIN_SKILL_ICON_NAMES.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setIconRef}
+                  options={BUILTIN_SKILL_ICON_NAMES.map((name) => {
+                    const Icon = BUILTIN_SKILL_ICONS[name];
+                    return {
+                      value: name,
+                      label: name,
+                      icon: Icon ? (
+                        <Icon
+                          size={15}
+                          style={{ color: resolveDashboardIconColor(color) }}
+                        />
+                      ) : undefined,
+                    };
+                  })}
+                />
                 {BuiltinPreview && (
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-bg)]">
                     <BuiltinPreview

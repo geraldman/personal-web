@@ -14,6 +14,7 @@ import {
 } from "@/lib/actions/certificates";
 import { MediaUploader } from "@/components/shared/MediaUploader";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Select } from "@/components/shared/Select";
 
 interface CertificateFormProps {
   mode: "create" | "edit";
@@ -192,30 +193,34 @@ export function CertificateForm({
           <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
             Category
           </label>
-          <select
+          <Select
+            surface="surface"
+            ariaLabel="Certificate category"
             value={category}
-            onChange={(e) => setCategory(e.target.value as CertificateCategory)}
-            className={INPUT_CLASS}
-          >
-            <option value="web">web</option>
-            <option value="security">security</option>
-            <option value="community">community</option>
-          </select>
+            onChange={(val) => setCategory(val as CertificateCategory)}
+            options={[
+              { value: "web", label: "web" },
+              { value: "security", label: "security" },
+              { value: "community", label: "community" },
+            ]}
+          />
         </div>
 
         <div>
           <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
             Status
           </label>
-          <select
+          <Select
+            surface="surface"
+            ariaLabel="Certificate status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as CertificateStatus)}
-            className={INPUT_CLASS}
-          >
-            <option value="completed">completed</option>
-            <option value="in-progress">in-progress</option>
-            <option value="planned">planned</option>
-          </select>
+            onChange={(val) => setStatus(val as CertificateStatus)}
+            options={[
+              { value: "completed", label: "completed" },
+              { value: "in-progress", label: "in-progress" },
+              { value: "planned", label: "planned" },
+            ]}
+          />
         </div>
       </div>
 

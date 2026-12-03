@@ -47,17 +47,17 @@ export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
   }
 
   return (
-    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 md:w-60 md:border-b-0 md:border-r">
-      <div>
-        <div className="mb-4 px-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
-            Portfolio CMS
-          </p>
-          <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)]">
-            geraldmanurung.site
-          </p>
-        </div>
+    <aside className="flex w-full shrink-0 flex-col border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 md:sticky md:top-0 md:h-dvh md:max-h-dvh md:w-60 md:overflow-hidden md:border-b-0 md:border-r">
+      <div className="mb-4 shrink-0 px-3">
+        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
+          Portfolio CMS
+        </p>
+        <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)]">
+          geraldmanurung.site
+        </p>
+      </div>
 
+      <div className="overlay-scrollbar min-h-0 flex-1 md:overflow-y-auto md:pr-1">
         <nav className="flex flex-wrap gap-1 md:flex-col">
           {NAV_LINKS.map((link) => {
             const active =
@@ -81,7 +81,7 @@ export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
         </nav>
       </div>
 
-      <div className="mt-6 flex flex-col gap-2 border-t border-[var(--color-border)] pt-4">
+      <div className="mt-4 flex shrink-0 flex-col gap-2 border-t border-[var(--color-border)] pt-4">
         <button
           type="button"
           disabled={syncing}

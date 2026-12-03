@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/certificates";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { Select } from "@/components/shared/Select";
 
 export function CertificatesTable({ certificates }: { certificates: CertificateRow[] }) {
   const router = useRouter();
@@ -67,16 +68,20 @@ export function CertificatesTable({ certificates }: { certificates: CertificateR
           ))}
         </div>
 
-        <select
+        <Select
+          size="sm"
+          surface="surface"
+          ariaLabel="Filter by status"
+          className="w-40"
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="min-h-[38px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-primary)]"
-        >
-          <option value="all">All Statuses</option>
-          <option value="completed">completed</option>
-          <option value="in-progress">in-progress</option>
-          <option value="planned">planned</option>
-        </select>
+          onChange={setStatus}
+          options={[
+            { value: "all", label: "All Statuses" },
+            { value: "completed", label: "completed" },
+            { value: "in-progress", label: "in-progress" },
+            { value: "planned", label: "planned" },
+          ]}
+        />
       </div>
 
       {error && (

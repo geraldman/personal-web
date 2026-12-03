@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/projects";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { Select } from "@/components/shared/Select";
 
 export function ProjectsTable({ projects }: { projects: ProjectRow[] }) {
   const router = useRouter();
@@ -75,16 +76,20 @@ export function ProjectsTable({ projects }: { projects: ProjectRow[] }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
+            size="sm"
+            surface="surface"
+            ariaLabel="Filter by status"
+            className="w-40"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="min-h-[38px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-primary)]"
-          >
-            <option value="all">All Statuses</option>
-            <option value="live">live</option>
-            <option value="in-progress">in-progress</option>
-            <option value="archived">archived</option>
-          </select>
+            onChange={setStatus}
+            options={[
+              { value: "all", label: "All Statuses" },
+              { value: "live", label: "live" },
+              { value: "in-progress", label: "in-progress" },
+              { value: "archived", label: "archived" },
+            ]}
+          />
 
           <input
             type="search"

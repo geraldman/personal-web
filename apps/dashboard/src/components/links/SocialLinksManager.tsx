@@ -15,6 +15,7 @@ import {
 } from "@/lib/actions/links";
 import { MediaUploader } from "@/components/shared/MediaUploader";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Select } from "@/components/shared/Select";
 
 const INPUT_CLASS =
   "min-h-[40px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]";
@@ -194,10 +195,12 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
               <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
                 Icon Kind
               </label>
-              <select
+              <Select
+                surface="bg"
+                ariaLabel="Icon kind"
                 value={iconKind}
-                onChange={(e) => {
-                  const next = e.target.value as SocialIconKind;
+                onChange={(val) => {
+                  const next = val as SocialIconKind;
                   setIconKind(next);
                   if (next === "builtin" && !BUILTIN_SOCIAL_ICONS[iconRef]) {
                     setIconRef("github");
@@ -205,11 +208,11 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
                     setIconRef("");
                   }
                 }}
-                className={INPUT_CLASS}
-              >
-                <option value="builtin">builtin</option>
-                <option value="uploaded">uploaded</option>
-              </select>
+                options={[
+                  { value: "builtin", label: "builtin" },
+                  { value: "uploaded", label: "uploaded" },
+                ]}
+              />
             </div>
 
             {iconKind === "builtin" && (
@@ -217,17 +220,22 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
                 <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
                   Built-in Icon
                 </label>
-                <select
+                <Select
+                  surface="bg"
+                  ariaLabel="Built-in social icon"
                   value={iconRef}
-                  onChange={(e) => setIconRef(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  {BUILTIN_SOCIAL_ICON_NAMES.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setIconRef}
+                  options={BUILTIN_SOCIAL_ICON_NAMES.map((name) => {
+                    const SocialIcon = BUILTIN_SOCIAL_ICONS[name];
+                    return {
+                      value: name,
+                      label: name,
+                      icon: SocialIcon ? (
+                        <SocialIcon size={15} className="text-[var(--color-text-primary)]" />
+                      ) : undefined,
+                    };
+                  })}
+                />
               </div>
             )}
           </div>

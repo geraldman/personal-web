@@ -6,6 +6,7 @@ import type { AboutLayoutType, AboutSectionRow } from "@/lib/cms-types";
 import { deleteAboutSection, updateAboutSection } from "@/lib/actions/about";
 import { MarkdownEditor } from "@/components/shared/MarkdownEditor";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Select } from "@/components/shared/Select";
 
 const INPUT_CLASS =
   "min-h-[42px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]";
@@ -107,15 +108,17 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
           <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
             Layout Type
           </label>
-          <select
+          <Select
+            surface="bg"
+            ariaLabel="Layout type"
             value={layoutType}
-            onChange={(e) => setLayoutType(e.target.value as AboutLayoutType)}
-            className={INPUT_CLASS}
-          >
-            <option value="timeline">timeline</option>
-            <option value="cards">cards</option>
-            <option value="markdown">markdown</option>
-          </select>
+            onChange={(val) => setLayoutType(val as AboutLayoutType)}
+            options={[
+              { value: "timeline", label: "timeline" },
+              { value: "cards", label: "cards" },
+              { value: "markdown", label: "markdown" },
+            ]}
+          />
         </div>
         <div>
           <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">

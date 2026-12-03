@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ProjectRow } from "@/lib/cms-types";
 import { saveFeaturedProjects } from "@/lib/actions/projects";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Select } from "@/components/shared/Select";
 
 export function FeaturedPanel({ projects }: { projects: ProjectRow[] }) {
   const router = useRouter();
@@ -75,22 +76,23 @@ export function FeaturedPanel({ projects }: { projects: ProjectRow[] }) {
             <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
               Slot {idx + 1}
             </label>
-            <select
+            <Select
+              surface="bg"
+              ariaLabel={`Featured slot ${idx + 1}`}
               value={slots[idx]}
-              onChange={(e) => {
+              onChange={(val) => {
                 const next: [string, string, string] = [...slots] as [string, string, string];
-                next[idx] = e.target.value;
+                next[idx] = val;
                 setSlots(next);
               }}
-              className="min-h-[42px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]"
-            >
-              <option value="">— Empty slot —</option>
-              {publishedProjects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title} ({p.category})
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "— Empty slot —" },
+                ...publishedProjects.map((p) => ({
+                  value: p.id,
+                  label: `${p.title} (${p.category})`,
+                })),
+              ]}
+            />
           </div>
         ))}
       </div>

@@ -11,6 +11,7 @@ import {
   toggleAboutSectionPublished,
 } from "@/lib/actions/about";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Select } from "@/components/shared/Select";
 
 interface AboutSectionsListProps {
   sections: AboutSectionRow[];
@@ -157,15 +158,17 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
               <label className="mb-1 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
                 Template Layout
               </label>
-              <select
+              <Select
+                surface="surface"
+                ariaLabel="Template layout"
                 value={layoutType}
-                onChange={(e) => setLayoutType(e.target.value as AboutLayoutType)}
-                className="min-h-[40px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)]"
-              >
-                <option value="timeline">Timeline</option>
-                <option value="cards">Card / Bullet List</option>
-                <option value="markdown">Markdown Block</option>
-              </select>
+                onChange={(val) => setLayoutType(val as AboutLayoutType)}
+                options={[
+                  { value: "timeline", label: "Timeline" },
+                  { value: "cards", label: "Card / Bullet List" },
+                  { value: "markdown", label: "Markdown Block" },
+                ]}
+              />
             </div>
           </div>
 

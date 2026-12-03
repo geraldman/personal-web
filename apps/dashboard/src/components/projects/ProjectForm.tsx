@@ -17,6 +17,7 @@ import { MediaUploader } from "@/components/shared/MediaUploader";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { GalleryUploader } from "@/components/projects/GalleryUploader";
 import { StackPicker } from "@/components/projects/StackPicker";
+import { Select } from "@/components/shared/Select";
 
 interface ProjectFormProps {
   mode: "create" | "edit";
@@ -184,30 +185,34 @@ export function ProjectForm({
           <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
             Category
           </label>
-          <select
+          <Select
+            surface="surface"
+            ariaLabel="Project category"
             value={category}
-            onChange={(e) => setCategory(e.target.value as ProjectCategory)}
-            className={INPUT_CLASS}
-          >
-            <option value="web-development">web-development</option>
-            <option value="security">security</option>
-            <option value="ctf">ctf</option>
-          </select>
+            onChange={(val) => setCategory(val as ProjectCategory)}
+            options={[
+              { value: "web-development", label: "web-development" },
+              { value: "security", label: "security" },
+              { value: "ctf", label: "ctf" },
+            ]}
+          />
         </div>
 
         <div>
           <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
             Status
           </label>
-          <select
+          <Select
+            surface="surface"
+            ariaLabel="Project status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-            className={INPUT_CLASS}
-          >
-            <option value="live">live</option>
-            <option value="in-progress">in-progress</option>
-            <option value="archived">archived</option>
-          </select>
+            onChange={(val) => setStatus(val as ProjectStatus)}
+            options={[
+              { value: "live", label: "live" },
+              { value: "in-progress", label: "in-progress" },
+              { value: "archived", label: "archived" },
+            ]}
+          />
         </div>
       </div>
 
