@@ -1,9 +1,12 @@
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CertificatesGrid } from "@/components/sections/CertificatesGrid";
-import { getPublishedCertificates } from "@/lib/cms";
+import { getPublishedCertificateCategories, getPublishedCertificates } from "@/lib/cms";
 
 export default async function CertificatesPage() {
-  const certificates = await getPublishedCertificates();
+  const [certificates, categories] = await Promise.all([
+    getPublishedCertificates(),
+    getPublishedCertificateCategories(),
+  ]);
 
   return (
     <>
@@ -12,7 +15,7 @@ export default async function CertificatesPage() {
         title="Certificates"
         description="Verifiable credentials across web development, security, and community leadership, filterable by category."
       />
-      <CertificatesGrid certificates={certificates} />
+      <CertificatesGrid certificates={certificates} categories={categories} />
     </>
   );
 }

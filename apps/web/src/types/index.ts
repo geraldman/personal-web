@@ -1,4 +1,10 @@
-export type ProjectCategory = "web-development" | "security" | "ctf";
+export type ProjectCategory = string;
+
+export interface CmsCategory {
+  slug: string;
+  label: string;
+  sort_order: number;
+}
 
 export type ProjectStatus = "live" | "in-progress" | "archived";
 
@@ -17,6 +23,7 @@ export interface ProjectData {
   title: string;
   description: string;
   category: ProjectCategory;
+  categoryLabel?: string;
   status: ProjectStatus;
   stack: string[];
   resolvedStack?: CmsSkillMeta[];
@@ -32,7 +39,7 @@ export interface ProjectData {
   devpostUrl?: string;
 }
 
-export type CertificateCategory = "web" | "security" | "community";
+export type CertificateCategory = string;
 
 export type CertificateStatus = "completed" | "in-progress" | "planned";
 
@@ -41,6 +48,7 @@ export interface CertificateData {
   title: string;
   issuer: string;
   category: CertificateCategory;
+  categoryLabel?: string;
   status: CertificateStatus;
   summary: string;
   date: string;

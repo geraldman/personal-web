@@ -11,19 +11,25 @@ export default async function EditProjectPage({
   const { id } = await params;
   const { supabase } = await requireOwnerClient();
 
-  const [{ data: project }, { data: projectSkills }, { data: skills }] = await Promise.all([
-    supabase.from("projects").select("*").eq("id", id).maybeSingle(),
-    supabase
-      .from("project_skills")
-      .select("skill_key, sort_order")
-      .eq("project_id", id)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("skills")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("key", { ascending: true }),
-  ]);
+  const [{ data: project }, { data: projectSkills }, { data: skills }, { data: categories }] =
+    await Promise.all([
+      supabase.from("projects").select("*").eq("id", id).maybeSingle(),
+      supabase
+        .from("project_skills")
+        .select("skill_key, sort_order")
+        .eq("project_id", id)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("skills")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("key", { ascending: true }),
+      supabase
+        .from("project_categories")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("slug", { ascending: true }),
+    ]);
 
   if (!project) {
     notFound();
@@ -53,6 +59,7 @@ export default async function EditProjectPage({
         initialProject={project}
         initialSkillKeys={(projectSkills ?? []).map((ps) => ps.skill_key)}
         allSkills={skills ?? []}
+        categories={categories ?? []}
       />
     </div>
   );

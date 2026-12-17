@@ -11,11 +11,18 @@ export default async function EditCertificatePage({
   const { id } = await params;
   const { supabase } = await requireOwnerClient();
 
-  const { data: certificate } = await supabase
-    .from("certificates")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: certificate }, { data: categories }] = await Promise.all([
+    supabase
+      .from("certificates")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("certificate_categories")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("slug", { ascending: true }),
+  ]);
 
   if (!certificate) {
     notFound();
@@ -40,7 +47,11 @@ export default async function EditCertificatePage({
         </Link>
       </div>
 
-      <CertificateForm mode="edit" initialCertificate={certificate} />
+      <CertificateForm
+        mode="edit"
+        initialCertificate={certificate}
+        categories={categories ?? []}
+      />
     </div>
   );
 }

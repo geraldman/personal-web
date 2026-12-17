@@ -15,6 +15,7 @@ import type {
   CertificateData,
   CertificateStatus,
   CmsAboutSection,
+  CmsCategory,
   CmsSiteProfile,
   CmsSkillItem,
   CmsSkillMeta,
@@ -188,28 +189,82 @@ function mapProfileRow(row: Record<string, unknown> | null): CmsSiteProfile {
   };
 }
 
+const FALLBACK_PROJECT_CATEGORIES: CmsCategory[] = [
+  { slug: "web-development", label: "Web Development", sort_order: 1 },
+  { slug: "security", label: "Security", sort_order: 2 },
+  { slug: "ctf", label: "CTF", sort_order: 3 },
+];
+
+const FALLBACK_CERTIFICATE_CATEGORIES: CmsCategory[] = [
+  { slug: "web", label: "Web Development", sort_order: 1 },
+  { slug: "security", label: "Security", sort_order: 2 },
+  { slug: "community", label: "Community and Leadership", sort_order: 3 },
+];
+
+async function fetchCategoryRows(
+  supabase: ReturnType<typeof getAnonClient>,
+  table: "project_categories" | "certificate_categories",
+): Promise<CmsCategory[]> {
+  const { data, error } = await supabase
+    .from(table)
+    .select("slug, label, sort_order")
+    .order("sort_order", { ascending: true })
+    .order("slug", { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    slug: String(row.slug),
+    label: typeof row.label === "string" ? row.label : "",
+    sort_order: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : 0,
+  }));
+}
+
+async function fetchCategoryRowsWithFallback(
+  supabase: ReturnType<typeof getAnonClient>,
+  table: "project_categories" | "certificate_categories",
+  fallback: CmsCategory[],
+): Promise<CmsCategory[]> {
+  try {
+    return await fetchCategoryRows(supabase, table);
+  } catch (error) {
+    console.warn(`Failed to load ${table}, using fallback categories:`, error);
+    return fallback;
+  }
+}
+
 export const getPublishedProjects = unstable_cache(
   async (): Promise<ProjectData[]> => {
     return resolveWithFallback<ProjectData[]>(async () => {
       const supabase = getAnonClient();
-      const [{ data: projectRows, error: pErr }, { data: psRows, error: psErr }, { data: skillRows, error: sErr }] =
-        await Promise.all([
-          supabase
-            .from("projects")
-            .select("*")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true })
-            .order("created_at", { ascending: true }),
-          supabase
-            .from("project_skills")
-            .select("project_id, skill_key, sort_order")
-            .order("sort_order", { ascending: true }),
-          supabase.from("skills").select("key, label, icon_kind, icon_ref, color").eq("is_published", true),
-        ]);
+      const [
+        { data: projectRows, error: pErr },
+        { data: psRows, error: psErr },
+        { data: skillRows, error: sErr },
+        catRows,
+      ] = await Promise.all([
+        supabase
+          .from("projects")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("project_skills")
+          .select("project_id, skill_key, sort_order")
+          .order("sort_order", { ascending: true }),
+        supabase.from("skills").select("key, label, icon_kind, icon_ref, color").eq("is_published", true),
+        fetchCategoryRowsWithFallback(supabase, "project_categories", FALLBACK_PROJECT_CATEGORIES),
+      ]);
 
       if (pErr) throw pErr;
       if (psErr) throw psErr;
       if (sErr) throw sErr;
+
+      const categoryMap = new Map<string, string>();
+      for (const c of catRows) {
+        categoryMap.set(c.slug, c.label);
+      }
 
       const skillMap = new Map<string, CmsSkillMeta>();
       for (const s of skillRows ?? []) {
@@ -238,6 +293,7 @@ export const getPublishedProjects = unstable_cache(
           title: p.title,
           description: p.description,
           category: p.category as ProjectCategory,
+          categoryLabel: categoryMap.get(p.category),
           status: p.status as ProjectStatus,
           stack: resolved.map((r) => r.key),
           resolvedStack: resolved,
@@ -257,6 +313,17 @@ export const getPublishedProjects = unstable_cache(
   },
   ["cms-published-projects"],
   { tags: ["projects", "skills"], revalidate: 3600 },
+);
+
+export const getPublishedProjectCategories = unstable_cache(
+  async (): Promise<CmsCategory[]> => {
+    return resolveWithFallback<CmsCategory[]>(async () => {
+      const supabase = getAnonClient();
+      return fetchCategoryRows(supabase, "project_categories");
+    }, FALLBACK_PROJECT_CATEGORIES);
+  },
+  ["cms-published-project-categories"],
+  { tags: ["projects"], revalidate: 3600 },
 );
 
 export const getPublishedSkillsAndValues = unstable_cache(
@@ -333,20 +400,29 @@ export const getPublishedCertificates = unstable_cache(
   async (): Promise<CertificateData[]> => {
     return resolveWithFallback<CertificateData[]>(async () => {
       const supabase = getAnonClient();
-      const { data, error } = await supabase
-        .from("certificates")
-        .select("*")
-        .eq("is_published", true)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true });
+      const [{ data, error }, catRows] = await Promise.all([
+        supabase
+          .from("certificates")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true }),
+        fetchCategoryRowsWithFallback(supabase, "certificate_categories", FALLBACK_CERTIFICATE_CATEGORIES),
+      ]);
 
       if (error) throw error;
+
+      const categoryMap = new Map<string, string>();
+      for (const c of catRows) {
+        categoryMap.set(c.slug, c.label);
+      }
 
       return (data ?? []).map((c) => ({
         id: c.id,
         title: c.title,
         issuer: c.issuer,
         category: c.category as CertificateCategory,
+        categoryLabel: categoryMap.get(c.category),
         status: c.status as CertificateStatus,
         summary: c.summary,
         date: c.date_label,
@@ -356,6 +432,17 @@ export const getPublishedCertificates = unstable_cache(
     }, fallbackCertificates);
   },
   ["cms-published-certificates"],
+  { tags: ["certificates"], revalidate: 3600 },
+);
+
+export const getPublishedCertificateCategories = unstable_cache(
+  async (): Promise<CmsCategory[]> => {
+    return resolveWithFallback<CmsCategory[]>(async () => {
+      const supabase = getAnonClient();
+      return fetchCategoryRows(supabase, "certificate_categories");
+    }, FALLBACK_CERTIFICATE_CATEGORIES);
+  },
+  ["cms-published-certificate-categories"],
   { tags: ["certificates"], revalidate: 3600 },
 );
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
+import { buildCategoryLabelMap, getCategoryLabel } from "@/lib/categories";
 import { StatTile } from "@/components/shared/StatTile";
 import { SyncSiteButton } from "@/components/layout/SyncSiteButton";
 
@@ -8,6 +9,7 @@ export default async function OverviewPage() {
 
   const [
     { data: projects },
+    { data: projectCategories },
     { data: skills },
     { data: certificates },
     { data: sections },
@@ -17,6 +19,7 @@ export default async function OverviewPage() {
       .from("projects")
       .select("id, title, category, status, featured, featured_order, is_published")
       .order("sort_order", { ascending: true }),
+    supabase.from("project_categories").select("slug, label"),
     supabase.from("skills").select("key, label, is_published"),
     supabase.from("certificates").select("id, title, is_published"),
     supabase.from("about_sections").select("id, title, layout_type, is_published"),
@@ -24,6 +27,7 @@ export default async function OverviewPage() {
   ]);
 
   const projectList = projects ?? [];
+  const categoryLabels = buildCategoryLabelMap(projectCategories ?? []);
   const skillList = skills ?? [];
   const certList = certificates ?? [];
   const sectionList = sections ?? [];
@@ -139,7 +143,7 @@ export default async function OverviewPage() {
                   </span>
                 </div>
                 <span className="font-mono text-xs text-[var(--color-text-secondary)]">
-                  {p.category} · {p.status}
+                  {getCategoryLabel(categoryLabels, p.category)} · {p.status}
                 </span>
               </Link>
             ))}

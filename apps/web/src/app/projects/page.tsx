@@ -1,9 +1,12 @@
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ProjectsGrid } from "@/components/sections/ProjectsGrid";
-import { getPublishedProjects } from "@/lib/cms";
+import { getPublishedProjectCategories, getPublishedProjects } from "@/lib/cms";
 
 export default async function ProjectsPage() {
-  const projects = await getPublishedProjects();
+  const [projects, categories] = await Promise.all([
+    getPublishedProjects(),
+    getPublishedProjectCategories(),
+  ]);
 
   return (
     <>
@@ -12,7 +15,7 @@ export default async function ProjectsPage() {
         title="Projects"
         description="Web engineering, security tooling, and CTF work, organized by category."
       />
-      <ProjectsGrid projects={projects} />
+      <ProjectsGrid projects={projects} categories={categories} />
     </>
   );
 }

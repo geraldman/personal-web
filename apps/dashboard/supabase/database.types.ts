@@ -107,6 +107,30 @@ export type Database = {
         }
         Relationships: []
       }
+      certificate_categories: {
+        Row: {
+          created_at: string
+          label: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          label: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          label?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       certificates: {
         Row: {
           category: string
@@ -151,6 +175,38 @@ export type Database = {
           status?: string
           summary?: string
           title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificates_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "certificate_categories"
+            referencedColumns: ["slug"]
+          }
+        ]
+      }
+      project_categories: {
+        Row: {
+          created_at: string
+          label: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          label: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          label?: string
+          slug?: string
+          sort_order?: number
           updated_at?: string
         }
         Relationships: []
@@ -252,7 +308,15 @@ export type Database = {
           updated_at?: string
           writeup_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "projects_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "project_categories"
+            referencedColumns: ["slug"]
+          }
+        ]
       }
       site_profile: {
         Row: {

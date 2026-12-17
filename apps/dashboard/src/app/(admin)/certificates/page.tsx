@@ -1,15 +1,33 @@
 import Link from "next/link";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
+import { CategoriesManager } from "@/components/shared/CategoriesManager";
 import { CertificatesTable } from "@/components/certificates/CertificatesTable";
 
 export default async function CertificatesPage() {
   const { supabase } = await requireOwnerClient();
 
-  const { data: certificates } = await supabase
-    .from("certificates")
-    .select("*")
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
+  const [{ data: certificates }, { data: categories }] = await Promise.all([
+    supabase
+      .from("certificates")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("certificate_categories")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("slug", { ascending: true }),
+  ]);
+
+  const certificateList = certificates ?? [];
+  const categoryList = categories ?? [];
+
+  const usageCounts: Record<string, number> = {};
+  for (const cert of certificateList) {
+    usageCounts[cert.category] = Object.hasOwn(usageCounts, cert.category)
+      ? usageCounts[cert.category] + 1
+      : 1;
+  }
 
   return (
     <div className="space-y-6">
@@ -31,7 +49,13 @@ export default async function CertificatesPage() {
         </Link>
       </div>
 
-      <CertificatesTable certificates={certificates ?? []} />
+      <CategoriesManager
+        scope="certificate"
+        categories={categoryList}
+        usageCounts={usageCounts}
+      />
+
+      <CertificatesTable certificates={certificateList} categories={categoryList} />
     </div>
   );
 }

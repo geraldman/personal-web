@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
+  CategoryRow,
   ProjectCategory,
   ProjectRow,
   ProjectStatus,
@@ -24,6 +26,7 @@ interface ProjectFormProps {
   initialProject?: ProjectRow | null;
   initialSkillKeys?: string[];
   allSkills: SkillRow[];
+  categories: CategoryRow[];
   defaultSortOrder?: number;
 }
 
@@ -35,6 +38,7 @@ export function ProjectForm({
   initialProject,
   initialSkillKeys = [],
   allSkills,
+  categories,
   defaultSortOrder = 0,
 }: ProjectFormProps) {
   const router = useRouter();
@@ -44,7 +48,7 @@ export function ProjectForm({
   const [id, setId] = useState(initialProject?.id ?? "");
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [category, setCategory] = useState<ProjectCategory>(
-    (initialProject?.category as ProjectCategory) ?? "web-development",
+    initialProject?.category ?? categories[0]?.slug ?? "",
   );
   const [status, setStatus] = useState<ProjectStatus>(
     (initialProject?.status as ProjectStatus) ?? "in-progress",
@@ -71,8 +75,23 @@ export function ProjectForm({
   const [warning, setWarning] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
+  const categoryOptions = categories.map((c) => ({ value: c.slug, label: c.label }));
+  if (
+    initialProject?.category &&
+    !categories.some((c) => c.slug === initialProject.category)
+  ) {
+    categoryOptions.push({
+      value: initialProject.category,
+      label: initialProject.category,
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (categories.length === 0) {
+      setError("Create a category on /projects#categories before saving.");
+      return;
+    }
     setSaving(true);
     setError(null);
     setSavedMsg(null);
@@ -182,20 +201,38 @@ export function ProjectForm({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
-            Category
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+              Category
+            </label>
+            <Link
+              href="/projects#categories"
+              className="text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            >
+              Manage →
+            </Link>
+          </div>
           <Select
             surface="surface"
             ariaLabel="Project category"
             value={category}
             onChange={(val) => setCategory(val as ProjectCategory)}
-            options={[
-              { value: "web-development", label: "web-development" },
-              { value: "security", label: "security" },
-              { value: "ctf", label: "ctf" },
-            ]}
+            disabled={categoryOptions.length === 0}
+            placeholder="No categories available"
+            options={categoryOptions}
           />
+          {categories.length === 0 && (
+            <p className="mt-1.5 text-xs text-[var(--color-warning)]">
+              No project categories exist yet. Create a category on{" "}
+              <Link
+                href="/projects#categories"
+                className="underline hover:text-[var(--color-text-primary)]"
+              >
+                /projects#categories
+              </Link>{" "}
+              first.
+            </p>
+          )}
         </div>
 
         <div>
@@ -355,7 +392,7 @@ export function ProjectForm({
 
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || categories.length === 0}
           className="min-h-[42px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
         >
           {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Project"}

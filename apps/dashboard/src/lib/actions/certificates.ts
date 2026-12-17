@@ -40,6 +40,7 @@ export async function createCertificate(
   const id = input.id.trim().toLowerCase();
   const title = input.title.trim();
   const issuer = input.issuer.trim();
+  const category = input.category.trim();
   const summary = input.summary.trim();
   const dateLabel = input.date_label.trim();
 
@@ -49,6 +50,9 @@ export async function createCertificate(
   if (!title || !issuer || !summary || !dateLabel) {
     return { ok: false, error: "Title, issuer, date label, and summary are required." };
   }
+  if (!category) {
+    return { ok: false, error: "Category is required." };
+  }
 
   const { data: created, error } = await supabase
     .from("certificates")
@@ -56,7 +60,7 @@ export async function createCertificate(
       id,
       title,
       issuer,
-      category: input.category,
+      category,
       status: input.status,
       summary,
       date_label: dateLabel,
@@ -71,6 +75,9 @@ export async function createCertificate(
   if (error || !created) {
     if (error?.code === "23505") {
       return { ok: false, error: `A certificate with slug "${id}" already exists.` };
+    }
+    if (error?.code === "23503") {
+      return { ok: false, error: "Selected category no longer exists. Refresh and choose a valid category." };
     }
     return { ok: false, error: error?.message ?? "Failed to create certificate." };
   }
@@ -95,11 +102,15 @@ export async function updateCertificate(
   const id = input.id.trim().toLowerCase();
   const title = input.title.trim();
   const issuer = input.issuer.trim();
+  const category = input.category.trim();
   const summary = input.summary.trim();
   const dateLabel = input.date_label.trim();
 
   if (!title || !issuer || !summary || !dateLabel) {
     return { ok: false, error: "Title, issuer, date label, and summary are required." };
+  }
+  if (!category) {
+    return { ok: false, error: "Category is required." };
   }
 
   const { data: existing, error: fetchErr } = await supabase
@@ -119,7 +130,7 @@ export async function updateCertificate(
     .update({
       title,
       issuer,
-      category: input.category,
+      category,
       status: input.status,
       summary,
       date_label: dateLabel,
@@ -133,6 +144,9 @@ export async function updateCertificate(
     .single();
 
   if (error || !updated) {
+    if (error?.code === "23503") {
+      return { ok: false, error: "Selected category no longer exists. Refresh and choose a valid category." };
+    }
     return { ok: false, error: error?.message ?? "Failed to update certificate." };
   }
 

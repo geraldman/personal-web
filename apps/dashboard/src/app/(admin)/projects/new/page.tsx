@@ -5,13 +5,18 @@ import { ProjectForm } from "@/components/projects/ProjectForm";
 export default async function NewProjectPage() {
   const { supabase } = await requireOwnerClient();
 
-  const [{ data: skills }, { data: projects }] = await Promise.all([
+  const [{ data: skills }, { data: projects }, { data: categories }] = await Promise.all([
     supabase
       .from("skills")
       .select("*")
       .order("sort_order", { ascending: true })
       .order("key", { ascending: true }),
     supabase.from("projects").select("sort_order"),
+    supabase
+      .from("project_categories")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("slug", { ascending: true }),
   ]);
 
   const maxSort =
@@ -36,6 +41,7 @@ export default async function NewProjectPage() {
       <ProjectForm
         mode="create"
         allSkills={skills ?? []}
+        categories={categories ?? []}
         defaultSortOrder={maxSort}
       />
     </div>

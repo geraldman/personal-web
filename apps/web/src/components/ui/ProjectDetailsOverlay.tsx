@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiExternalLink, FiX } from "react-icons/fi";
 import { TechIcon } from "@/components/ui/TechIcon";
+import { resolveCategoryLabel } from "@/lib/category-utils";
 import { CATEGORY_LABELS } from "@/lib/constants";
 import { ProjectData } from "@/types";
 
@@ -163,7 +164,10 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
           >
             <div className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]">
-                {CATEGORY_LABELS[project.category]}
+                {resolveCategoryLabel(project.category, {
+                  itemLabel: project.categoryLabel,
+                  fallbackLabels: CATEGORY_LABELS,
+                })}
               </p>
               <button
                 type="button"

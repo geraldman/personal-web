@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { CertificateRow } from "@/lib/cms-types";
+import type { CategoryRow, CertificateRow } from "@/lib/cms-types";
+import { buildCategoryLabelMap, getCategoryLabel } from "@/lib/categories";
 import {
   deleteCertificate,
   reorderCertificate,
@@ -13,7 +14,13 @@ import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Select } from "@/components/shared/Select";
 
-export function CertificatesTable({ certificates }: { certificates: CertificateRow[] }) {
+export function CertificatesTable({
+  certificates,
+  categories,
+}: {
+  certificates: CertificateRow[];
+  categories: CategoryRow[];
+}) {
   const router = useRouter();
   const [category, setCategory] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
@@ -21,8 +28,14 @@ export function CertificatesTable({ certificates }: { certificates: CertificateR
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
+  const categoryLabels = buildCategoryLabelMap(categories);
+  const activeCategory =
+    category === "all" || categories.some((cat) => cat.slug === category)
+      ? category
+      : "all";
+
   const filtered = certificates.filter((c) => {
-    if (category !== "all" && c.category !== category) return false;
+    if (activeCategory !== "all" && c.category !== activeCategory) return false;
     if (status !== "all" && c.status !== status) return false;
     return true;
   });
@@ -52,18 +65,29 @@ export function CertificatesTable({ certificates }: { certificates: CertificateR
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {(["all", "web", "security", "community"] as const).map((cat) => (
+          <button
+            type="button"
+            onClick={() => setCategory("all")}
+            className={`min-h-[38px] rounded-md border px-3 text-xs ${
+              activeCategory === "all"
+                ? "border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]"
+                : "border-[var(--color-border)] text-[var(--color-text-muted)]"
+            }`}
+          >
+            All Categories
+          </button>
+          {categories.map((cat) => (
             <button
-              key={cat}
+              key={cat.slug}
               type="button"
-              onClick={() => setCategory(cat)}
-              className={`min-h-[38px] rounded-md border px-3 text-xs capitalize ${
-                category === cat
+              onClick={() => setCategory(cat.slug)}
+              className={`min-h-[38px] rounded-md border px-3 text-xs ${
+                activeCategory === cat.slug
                   ? "border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]"
                   : "border-[var(--color-border)] text-[var(--color-text-muted)]"
               }`}
             >
-              {cat === "all" ? "All Categories" : cat}
+              {cat.label}
             </button>
           ))}
         </div>
@@ -115,7 +139,7 @@ export function CertificatesTable({ certificates }: { certificates: CertificateR
             <tbody>
               {filtered.map((cert, idx) => {
                 const busy = busyId === cert.id;
-                const reorderDisabled = busy || category !== "all" || status !== "all";
+                const reorderDisabled = busy || activeCategory !== "all" || status !== "all";
                 return (
                   <tr
                     key={cert.id}
@@ -153,8 +177,8 @@ export function CertificatesTable({ certificates }: { certificates: CertificateR
                       </p>
                     </td>
                     <td className="p-3 text-xs text-[var(--color-text-secondary)]">{cert.issuer}</td>
-                    <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
-                      {cert.category}
+                    <td className="p-3 text-xs text-[var(--color-text-secondary)]">
+                      {getCategoryLabel(categoryLabels, cert.category)}
                     </td>
                     <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
                       {cert.status}

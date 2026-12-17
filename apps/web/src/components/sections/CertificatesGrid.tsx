@@ -4,12 +4,13 @@ import { CertificateCard } from "@/components/ui/CertificateCard";
 import { CertificateDetailsOverlay } from "@/components/ui/CertificateDetailsOverlay";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import { CertificateCategory, CertificateData } from "@/types";
+import { buildCategoryFilterPills } from "@/lib/category-utils";
+import { CertificateCategory, CertificateData, CmsCategory } from "@/types";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 
 type FilterValue = "all" | CertificateCategory;
 
-const CATEGORY_LABELS: Record<CertificateCategory, string> = {
+const FALLBACK_CERT_CATEGORY_LABELS: Record<string, string> = {
   web: "Web Development",
   security: "Security",
   community: "Community and Leadership",
@@ -17,8 +18,10 @@ const CATEGORY_LABELS: Record<CertificateCategory, string> = {
 
 export function CertificatesGrid({
   certificates,
+  categories,
 }: {
   certificates: CertificateData[];
+  categories?: CmsCategory[];
 }) {
   const [activeFilter, setActiveFilter] = useState<FilterValue>("all");
   const [activeCertificate, setActiveCertificate] = useState<CertificateData | null>(null);
@@ -31,11 +34,12 @@ export function CertificatesGrid({
 
   const categoryFilters = useMemo(
     () =>
-      [
-        "all",
-        ...Array.from(new Set(certificates.map((item) => item.category))),
-      ] as FilterValue[],
-    [certificates],
+      buildCategoryFilterPills(
+        certificates,
+        categories,
+        FALLBACK_CERT_CATEGORY_LABELS,
+      ),
+    [certificates, categories],
   );
 
   const filteredCertificates = useMemo(() => {
@@ -52,16 +56,15 @@ export function CertificatesGrid({
         <div className="container-width">
           <div className="mb-6 overflow-x-auto">
             <div className="flex min-w-max gap-2">
-              {categoryFilters.map((category) => {
-                const active = activeFilter === category;
-                const label = category === "all" ? "All" : CATEGORY_LABELS[category];
+              {categoryFilters.map(({ slug, label }) => {
+                const active = activeFilter === slug;
 
                 return (
                   <button
-                    key={category}
+                    key={slug}
                     type="button"
                     className="relative min-h-[44px] rounded-full border border-[var(--color-border)] px-4 font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]"
-                    onClick={() => setActiveFilter(category)}
+                    onClick={() => setActiveFilter(slug)}
                   >
                     {active ? (
                       <motion.span

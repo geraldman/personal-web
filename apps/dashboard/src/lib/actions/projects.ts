@@ -58,6 +58,7 @@ export async function createProject(
   const id = input.id.trim().toLowerCase();
   const title = input.title.trim();
   const description = input.description.trim();
+  const category = input.category.trim();
 
   if (!SLUG_RE.test(id)) {
     return { ok: false, error: "Project slug must use lowercase letters, numbers, and hyphens only." };
@@ -68,6 +69,9 @@ export async function createProject(
   if (!description) {
     return { ok: false, error: "Project description is required." };
   }
+  if (!category) {
+    return { ok: false, error: "Category is required." };
+  }
 
   const { data: created, error } = await supabase
     .from("projects")
@@ -75,7 +79,7 @@ export async function createProject(
       id,
       title,
       description,
-      category: input.category,
+      category,
       status: input.status,
       preview_image: cleanNullableUrl(input.preview_image),
       preview_images: input.preview_images.map((u) => u.trim()).filter(Boolean),
@@ -96,6 +100,9 @@ export async function createProject(
   if (error || !created) {
     if (error?.code === "23505") {
       return { ok: false, error: `A project with slug "${id}" already exists.` };
+    }
+    if (error?.code === "23503") {
+      return { ok: false, error: "Selected category no longer exists. Refresh and choose a valid category." };
     }
     return { ok: false, error: error?.message ?? "Failed to create project." };
   }
@@ -135,12 +142,16 @@ export async function updateProject(
   const id = input.id.trim().toLowerCase();
   const title = input.title.trim();
   const description = input.description.trim();
+  const category = input.category.trim();
 
   if (!title) {
     return { ok: false, error: "Project title is required." };
   }
   if (!description) {
     return { ok: false, error: "Project description is required." };
+  }
+  if (!category) {
+    return { ok: false, error: "Category is required." };
   }
 
   const { data: existing, error: fetchErr } = await supabase
@@ -163,7 +174,7 @@ export async function updateProject(
     .update({
       title,
       description,
-      category: input.category,
+      category,
       status: input.status,
       preview_image: nextPreviewImage,
       preview_images: nextPreviewImages,
@@ -183,6 +194,9 @@ export async function updateProject(
     .single();
 
   if (error || !updated) {
+    if (error?.code === "23503") {
+      return { ok: false, error: "Selected category no longer exists. Refresh and choose a valid category." };
+    }
     return { ok: false, error: error?.message ?? "Failed to update project." };
   }
 

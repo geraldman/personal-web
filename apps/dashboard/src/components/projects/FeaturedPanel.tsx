@@ -2,13 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ProjectRow } from "@/lib/cms-types";
+import type { CategoryRow, ProjectRow } from "@/lib/cms-types";
+import { buildCategoryLabelMap, getCategoryLabel } from "@/lib/categories";
 import { saveFeaturedProjects } from "@/lib/actions/projects";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
 
-export function FeaturedPanel({ projects }: { projects: ProjectRow[] }) {
+export function FeaturedPanel({
+  projects,
+  categories,
+}: {
+  projects: ProjectRow[];
+  categories: CategoryRow[];
+}) {
   const router = useRouter();
+  const categoryLabels = buildCategoryLabelMap(categories);
   const publishedProjects = projects.filter((p) => p.is_published);
 
   const initialSlots: [string, string, string] = [
@@ -89,7 +97,7 @@ export function FeaturedPanel({ projects }: { projects: ProjectRow[] }) {
                 { value: "", label: "— Empty slot —" },
                 ...publishedProjects.map((p) => ({
                   value: p.id,
-                  label: `${p.title} (${p.category})`,
+                  label: `${p.title} (${getCategoryLabel(categoryLabels, p.category)})`,
                 })),
               ]}
             />

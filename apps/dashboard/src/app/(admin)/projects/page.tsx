@@ -1,16 +1,34 @@
 import Link from "next/link";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
+import { CategoriesManager } from "@/components/shared/CategoriesManager";
 import { FeaturedPanel } from "@/components/projects/FeaturedPanel";
 import { ProjectsTable } from "@/components/projects/ProjectsTable";
 
 export default async function ProjectsPage() {
   const { supabase } = await requireOwnerClient();
 
-  const { data: projects } = await supabase
-    .from("projects")
-    .select("*")
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
+  const [{ data: projects }, { data: categories }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("project_categories")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("slug", { ascending: true }),
+  ]);
+
+  const projectList = projects ?? [];
+  const categoryList = categories ?? [];
+
+  const usageCounts: Record<string, number> = {};
+  for (const project of projectList) {
+    usageCounts[project.category] = Object.hasOwn(usageCounts, project.category)
+      ? usageCounts[project.category] + 1
+      : 1;
+  }
 
   return (
     <div className="space-y-6">
@@ -32,9 +50,15 @@ export default async function ProjectsPage() {
         </Link>
       </div>
 
-      <FeaturedPanel projects={projects ?? []} />
+      <FeaturedPanel projects={projectList} categories={categoryList} />
 
-      <ProjectsTable projects={projects ?? []} />
+      <CategoriesManager
+        scope="project"
+        categories={categoryList}
+        usageCounts={usageCounts}
+      />
+
+      <ProjectsTable projects={projectList} categories={categoryList} />
     </div>
   );
 }

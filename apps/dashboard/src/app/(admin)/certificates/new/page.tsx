@@ -4,7 +4,14 @@ import { CertificateForm } from "@/components/certificates/CertificateForm";
 
 export default async function NewCertificatePage() {
   const { supabase } = await requireOwnerClient();
-  const { data: rows } = await supabase.from("certificates").select("sort_order");
+  const [{ data: rows }, { data: categories }] = await Promise.all([
+    supabase.from("certificates").select("sort_order"),
+    supabase
+      .from("certificate_categories")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("slug", { ascending: true }),
+  ]);
 
   const maxSort =
     rows && rows.length > 0 ? Math.max(...rows.map((r) => r.sort_order)) + 1 : 1;
@@ -23,7 +30,11 @@ export default async function NewCertificatePage() {
         </Link>
       </div>
 
-      <CertificateForm mode="create" defaultSortOrder={maxSort} />
+      <CertificateForm
+        mode="create"
+        categories={categories ?? []}
+        defaultSortOrder={maxSort}
+      />
     </div>
   );
 }

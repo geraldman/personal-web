@@ -6,16 +6,19 @@ import { ProjectCard } from "@/components/ui/ProjectCard";
 import { ProjectDetailsOverlay } from "@/components/ui/ProjectDetailsOverlay";
 import { ProjectCardSkeleton } from "@/components/ui/ProjectCardSkeleton";
 import { projects as fallbackProjects } from "@/data/projects";
+import { buildCategoryFilterPills } from "@/lib/category-utils";
 import { CATEGORY_LABELS } from "@/lib/constants";
-import { ProjectCategory, ProjectData } from "@/types";
+import { CmsCategory, ProjectCategory, ProjectData } from "@/types";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 
 type FilterValue = "all" | ProjectCategory;
 
 export function ProjectsGrid({
   projects = fallbackProjects,
+  categories,
 }: {
   projects?: ProjectData[];
+  categories?: CmsCategory[];
 }) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(gridRef, { once: true, amount: 0.15 });
@@ -35,13 +38,9 @@ export function ProjectsGrid({
     }
   }, [isInView]);
 
-  const categories = useMemo(
-    () =>
-      [
-        "all",
-        ...Array.from(new Set(projects.map((project) => project.category))),
-      ] as FilterValue[],
-    [projects],
+  const categoryFilters = useMemo(
+    () => buildCategoryFilterPills(projects, categories, CATEGORY_LABELS),
+    [projects, categories],
   );
 
   const filteredProjects = useMemo(() => {
@@ -57,19 +56,15 @@ export function ProjectsGrid({
       <div className="container-width">
         <div className="mb-6 overflow-x-auto">
           <div className="flex min-w-max gap-2">
-            {categories.map((category) => {
-              const active = activeFilter === category;
-              const label =
-                category === "all"
-                  ? "All"
-                  : CATEGORY_LABELS[category as ProjectCategory];
+            {categoryFilters.map(({ slug, label }) => {
+              const active = activeFilter === slug;
 
               return (
                 <button
-                  key={category}
+                  key={slug}
                   type="button"
                   className="relative min-h-[44px] rounded-full border border-[var(--color-border)] px-4 font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]"
-                  onClick={() => setActiveFilter(category)}
+                  onClick={() => setActiveFilter(slug)}
                 >
                   {active ? (
                     <motion.span

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
+  CategoryRow,
   CertificateCategory,
   CertificateRow,
   CertificateStatus,
@@ -19,6 +21,7 @@ import { Select } from "@/components/shared/Select";
 interface CertificateFormProps {
   mode: "create" | "edit";
   initialCertificate?: CertificateRow | null;
+  categories: CategoryRow[];
   defaultSortOrder?: number;
 }
 
@@ -28,6 +31,7 @@ const INPUT_CLASS =
 export function CertificateForm({
   mode,
   initialCertificate,
+  categories,
   defaultSortOrder = 0,
 }: CertificateFormProps) {
   const router = useRouter();
@@ -38,7 +42,7 @@ export function CertificateForm({
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [issuer, setIssuer] = useState(initialCertificate?.issuer ?? "");
   const [category, setCategory] = useState<CertificateCategory>(
-    (initialCertificate?.category as CertificateCategory) ?? "security",
+    initialCertificate?.category ?? categories[0]?.slug ?? "",
   );
   const [status, setStatus] = useState<CertificateStatus>(
     (initialCertificate?.status as CertificateStatus) ?? "completed",
@@ -57,8 +61,23 @@ export function CertificateForm({
   const [warning, setWarning] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
+  const categoryOptions = categories.map((c) => ({ value: c.slug, label: c.label }));
+  if (
+    initialCertificate?.category &&
+    !categories.some((c) => c.slug === initialCertificate.category)
+  ) {
+    categoryOptions.push({
+      value: initialCertificate.category,
+      label: initialCertificate.category,
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (categories.length === 0) {
+      setError("Create a category on /certificates#categories before saving.");
+      return;
+    }
     setSaving(true);
     setError(null);
     setSavedMsg(null);
@@ -190,20 +209,38 @@ export function CertificateForm({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
-            Category
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label className="block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+              Category
+            </label>
+            <Link
+              href="/certificates#categories"
+              className="text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            >
+              Manage →
+            </Link>
+          </div>
           <Select
             surface="surface"
             ariaLabel="Certificate category"
             value={category}
             onChange={(val) => setCategory(val as CertificateCategory)}
-            options={[
-              { value: "web", label: "web" },
-              { value: "security", label: "security" },
-              { value: "community", label: "community" },
-            ]}
+            disabled={categoryOptions.length === 0}
+            placeholder="No categories available"
+            options={categoryOptions}
           />
+          {categories.length === 0 && (
+            <p className="mt-1.5 text-xs text-[var(--color-warning)]">
+              No certificate categories exist yet. Create a category on{" "}
+              <Link
+                href="/certificates#categories"
+                className="underline hover:text-[var(--color-text-primary)]"
+              >
+                /certificates#categories
+              </Link>{" "}
+              first.
+            </p>
+          )}
         </div>
 
         <div>
@@ -299,7 +336,7 @@ export function CertificateForm({
 
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || categories.length === 0}
           className="min-h-[42px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
         >
           {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Certificate"}
