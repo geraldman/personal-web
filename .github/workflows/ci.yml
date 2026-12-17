@@ -1,0 +1,283 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  changes:
+    name: Detect Changed Apps
+    runs-on: ubuntu-latest
+    outputs:
+      dashboard: ${{ steps.filter.outputs.dashboard }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine affected apps
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "dashboard=true" >> "$GITHUB_OUTPUT"
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            BASE_SHA="$PR_BASE_SHA"
+          else
+            BASE_SHA="$PUSH_BEFORE_SHA"
+          fi
+
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "dashboard=true" >> "$GITHUB_OUTPUT"
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          DASHBOARD=false
+          WEB=false
+
+          if echo "$CHANGED" | grep -qE '^\.github/workflows/ci\.yml$'; then
+            DASHBOARD=true
+            WEB=true
+          fi
+          if echo "$CHANGED" | grep -qE '^apps/dashboard/'; then
+            DASHBOARD=true
+          fi
+          if echo "$CHANGED" | grep -qE '^apps/web/'; then
+            WEB=true
+          fi
+
+          echo "dashboard=$DASHBOARD" >> "$GITHUB_OUTPUT"
+          echo "web=$WEB" >> "$GITHUB_OUTPUT"
+
+  hygiene:
+    name: Repo Hygiene & Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify no committed .env files or root package manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BAD_ENV=$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -vE '(^|/)\.env\.example$' || true)
+          if [[ -n "$BAD_ENV" ]]; then
+            echo "::error::Tracked .env file(s) detected:"
+            echo "$BAD_ENV"
+            exit 1
+          fi
+
+          BAD_ROOT=$(git ls-files | grep -E '^(package\.json|package-lock\.json|node_modules/)' || true)
+          if [[ -n "$BAD_ROOT" ]]; then
+            echo "::error::Root package manifest/node_modules detected (this repo uses independent apps with no workspaces):"
+            echo "$BAD_ROOT"
+            exit 1
+          fi
+
+      - name: Verify no forbidden undefined CSS tokens
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BAD_TOKENS=$(git grep -nE -- '--color-text-tertiary|--color-border-strong' -- 'apps/dashboard/src' 'apps/web/src' || true)
+          if [[ -n "$BAD_TOKENS" ]]; then
+            echo "::error::Forbidden undefined CSS token(s) found (use --color-text-muted / --color-border-hover):"
+            echo "$BAD_TOKENS"
+            exit 1
+          fi
+
+      - name: Check tracked files for obvious secret tokens
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          LEAKS=$(git grep -nE -- 'sbp_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|re_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' -- ':!*.md' || true)
+          if [[ -n "$LEAKS" ]]; then
+            echo "::error::Potential secret token detected in tracked files:"
+            echo "$LEAKS"
+            exit 1
+          fi
+
+      - name: Validate Supabase migration naming and RLS coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+
+          const dir = path.join("apps", "dashboard", "supabase", "migrations");
+          const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+
+          const seenVersions = new Set();
+          for (const file of files) {
+            if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(file)) {
+              console.error(`Invalid migration filename: ${file} (expected YYYYMMDDHHMMSS_name.sql)`);
+              process.exit(1);
+            }
+            const version = file.slice(0, 14);
+            if (seenVersions.has(version)) {
+              console.error(`Duplicate migration version prefix: ${version} (${file})`);
+              process.exit(1);
+            }
+            seenVersions.add(version);
+          }
+
+          const allSql = files
+            .map((f) => fs.readFileSync(path.join(dir, f), "utf8").toLowerCase())
+            .join("\n");
+
+          const cmsFiles = files.filter((f) => f.slice(0, 14) >= "20261130120100");
+          const missingRls = [];
+          for (const file of cmsFiles) {
+            const sql = fs.readFileSync(path.join(dir, file), "utf8").toLowerCase();
+            for (const match of sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z0-9_]+)/g)) {
+              const table = match[1];
+              const rlsRe = new RegExp(`alter\\s+table\\s+(?:only\\s+)?public\\.${table}\\s+enable\\s+row\\s+level\\s+security`);
+              if (!rlsRe.test(allSql)) {
+                missingRls.push(`${file}: public.${table}`);
+              }
+            }
+          }
+
+          if (missingRls.length > 0) {
+            console.error("CMS table(s) missing `enable row level security`:", missingRls.join(", "));
+            process.exit(1);
+          }
+
+          console.log(`Validated ${files.length} migrations (naming, unique versions, and CMS RLS coverage OK).`);
+          EOF
+
+  dashboard:
+    name: Dashboard (apps/dashboard)
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/dashboard
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+
+  web:
+    name: Portfolio Web (apps/web)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint changed files in apps/web/src
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            BASE_SHA="$PR_BASE_SHA"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            BASE_SHA="$PUSH_BEFORE_SHA"
+          else
+            BASE_SHA=""
+          fi
+
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "No valid base SHA (manual dispatch or initial push); skipping changed-file ESLint."
+            exit 0
+          fi
+
+          mapfile -t FILES < <(
+            git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" -- 'apps/web/src' \
+              | grep -E '\.(ts|tsx|js|jsx|mjs)$' \
+              | sed 's|^apps/web/||' || true
+          )
+
+          if [[ "${#FILES[@]}" -eq 0 ]]; then
+            echo "No changed JS/TS files in apps/web/src to lint."
+            exit 0
+          fi
+
+          echo "Linting ${#FILES[@]} changed file(s):"
+          printf '  %s\n' "${FILES[@]}"
+          npx eslint "${FILES[@]}"
+
+      - name: Production build (offline fallback verified)
+        run: npm run build
