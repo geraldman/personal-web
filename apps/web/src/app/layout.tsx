@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
@@ -10,23 +10,28 @@ import "./globals.css";
 const geistSans = Geist({
   subsets: ["latin"],
   variable: "--font-geist-sans",
-  preload: false,
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
-  preload: false,
+  display: "swap",
 });
+
+export const viewport: Viewport = {
+  themeColor: "#09090b",
+  colorScheme: "dark",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Gerald Manurung | Security-focused Informatics Student & Full-Stack Engineer.",
+    default: "Gerald Manurung | Software & Security Engineer",
     template: "%s | Gerald",
   },
   description:
-    "Portfolio of Gerald, a full-stack developer focused on making a secure and resilient web systems.",
+    "Portfolio of Gerald Manurung, a Software & Security Engineer building resilient, secure web systems.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -38,11 +43,11 @@ export const metadata: Metadata = {
     google: "N4ko7eULRcSChLP4-vVMp88DVoMRqwV-A91XEBRoLUg",
   },
   icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+    icon: "/assets/logo.png",
+    apple: "/assets/logo.png",
   },
   openGraph: {
-    title: "Gerald Manurung | Security-focused Informatics Student & Full-Stack Engineer.",
+    title: "Gerald Manurung | Software & Security Engineer",
     description:
       "Modern engineering and security portfolio with focused projects and practical research.",
     url: SITE_URL,
@@ -53,7 +58,7 @@ export const metadata: Metadata = {
         url: "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/profile/portrait-gerald.webp",
         width: 650,
         height: 975,
-        alt: "Gerald Manurung - Security-focused Informatics Student & Full-Stack Engineer",
+        alt: "Gerald Manurung — Software & Security Engineer",
         type: "image/webp",
       },
     ],
@@ -90,7 +95,6 @@ export default async function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <Analytics />
       <head>
         <script
           type="application/ld+json"
@@ -98,9 +102,13 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-full bg-[var(--color-bg)] text-[var(--color-text-primary)]">
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         <Navbar />
-        <main>{children}</main>
+        <main id="main-content">{children}</main>
         <Footer socialLinks={socialLinks} />
+        <Analytics />
       </body>
     </html>
   );

@@ -36,17 +36,17 @@ function ButtonLabel({ children }: { children: React.ReactNode }) {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--color-accent)] text-[var(--color-bg)] hover:glow hover:bg-[var(--color-accent-secondary)]",
+    "bg-[var(--color-accent)] text-[var(--color-accent-ink)] hover:bg-[var(--color-accent-hover)]",
   outlined:
-    "border border-[var(--color-border)] text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-accent)]",
+    "border border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface)]",
   ghost:
-    "text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]",
+    "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: "px-3 py-2 text-sm",
-  md: "px-5 py-3 text-sm",
-  lg: "px-6 py-3 text-base",
+  sm: "px-3.5 py-2 text-sm",
+  md: "px-5 py-2.5 text-sm",
+  lg: "px-6 py-3 text-[15px]",
 };
 
 export function Button({
@@ -61,7 +61,7 @@ export function Button({
   disabled,
 }: ButtonProps) {
   const classes = cn(
-    "inline-flex min-h-[44px] items-center justify-center rounded-full font-semibold tracking-wide transition-all duration-200 disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-50",
     variantStyles[variant],
     sizeStyles[size],
     className,
