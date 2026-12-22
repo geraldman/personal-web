@@ -10,23 +10,29 @@ import {
   getPublishedSkillsAndValues,
   getSiteProfileAndLinks,
 } from "@/lib/cms";
+import { getStatTicker } from "@/lib/constants";
 
 export default async function Home() {
+  const profilePromise = getSiteProfileAndLinks();
   const [
     projects,
     { skills, securityValues },
     certificates,
     { profile, socialLinks },
+    statTicker,
   ] = await Promise.all([
     getPublishedProjects(),
     getPublishedSkillsAndValues(),
     getPublishedCertificates(),
-    getSiteProfileAndLinks(),
+    profilePromise,
+    profilePromise.then(({ profile: siteProfile }) =>
+      getStatTicker(siteProfile.static_stats),
+    ),
   ]);
 
   return (
     <>
-      <HeroSection profile={profile} />
+      <HeroSection profile={profile} stats={statTicker} />
       <ProjectsPreviewSection projects={projects} />
       <AboutSection profile={profile} securityValues={securityValues} />
       <SkillsSection skills={skills} projects={projects} />

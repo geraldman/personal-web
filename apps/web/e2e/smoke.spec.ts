@@ -201,3 +201,26 @@ test("hero image clears its loading skeleton once loaded", async ({ page }) => {
   expect(heroImageState?.complete).toBe(true);
   expect(heroImageState?.hasSkeleton).toBe(false);
 });
+
+test("hero renders live role typewriter and above-the-fold trust stats on desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+
+  const hero = page.locator("main section").first();
+  await expect(hero.locator("[data-role-typewriter]")).toBeVisible();
+  await expect(hero.locator(".sr-only")).toContainText(
+    "Software & Security Engineer",
+  );
+
+  const heroStats = hero.locator("dl dd");
+  await expect(heroStats.first()).toBeVisible();
+  expect(await heroStats.count()).toBeGreaterThanOrEqual(4);
+
+  const firstStatBox = await heroStats.first().boundingBox();
+  expect(firstStatBox).not.toBeNull();
+  expect(
+    (firstStatBox?.y ?? Number.POSITIVE_INFINITY) + (firstStatBox?.height ?? 0),
+  ).toBeLessThanOrEqual(900);
+});

@@ -25,17 +25,17 @@ export function ProjectsPreviewSection({
     .filter((project) => project.featured)
     .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
   const remaining = projects.filter((project) => !project.featured);
-  const railProjects = [...featured, ...remaining].slice(0, 8);
+  const railProjects = [...featured, ...remaining].slice(0, 6);
 
   return (
     <>
       <EditorialRail
         id="projects"
-        title="Selected builds"
+        title="Selected"
+        accentWord="builds"
         description="Production web systems, security tooling, and applied engineering work."
         viewAllHref="/projects"
         viewAllLabel="All projects"
-        className="bg-[var(--color-bg-secondary)]"
       >
         {railProjects.map((project, index) => (
           <div key={project.id} className="w-[84%] shrink-0 snap-start sm:w-[54%] lg:w-[41%]">

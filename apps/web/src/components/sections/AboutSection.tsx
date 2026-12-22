@@ -1,9 +1,29 @@
 import Link from "next/link";
-import { SectionHeader } from "@/components/shared/SectionHeader";
-import { getStatTicker } from "@/lib/constants";
+import { FiArrowUpRight } from "react-icons/fi";
+import { RevealFade } from "@/components/motion/Reveal";
+import { SpotlightSurface } from "@/components/motion/SpotlightSurface";
 import type { CmsSiteProfile } from "@/types";
 
-export async function AboutSection({
+const DEFAULT_PARAGRAPHS = [
+  "My approach is simple: ship value quickly, but never at the expense of trust. I like hard problems where architecture, usability, and security all compete for space.",
+  "I combine product-minded development with defensive security engineering to design systems that are fast, maintainable, and hard to exploit.",
+];
+
+function splitOpeningSentence(text: string): {
+  lead: string | null;
+  rest: string;
+} {
+  const idx = text.indexOf(". ");
+  if (idx <= 0) {
+    return { lead: null, rest: text };
+  }
+  return {
+    lead: text.slice(0, idx + 1),
+    rest: text.slice(idx + 1),
+  };
+}
+
+export function AboutSection({
   profile,
   securityValues,
 }: {
@@ -11,98 +31,123 @@ export async function AboutSection({
   securityValues?: string[];
 }) {
   const principles = securityValues ?? profile?.security_values ?? [];
-  const statTicker = await getStatTicker(profile?.static_stats);
   const title = profile?.home_about_title ?? "Engineer first. Security always.";
   const paragraphs =
     profile?.home_about_paragraphs && profile.home_about_paragraphs.length > 0
       ? profile.home_about_paragraphs
-      : [
-          "My approach is simple: ship value quickly, but never at the expense of trust. I like hard problems where architecture, usability, and security all compete for space.",
-          "I combine product-minded development with defensive security engineering to design systems that are fast, maintainable, and hard to exploit.",
-        ];
+      : DEFAULT_PARAGRAPHS;
 
   return (
     <section
       id="about"
-      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-10 sm:px-8 lg:py-14"
+      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:px-8 lg:py-16"
     >
       <div className="container-width">
-        <SectionHeader
-          title={title}
-          className="mb-6"
-          action={
-            <Link
-              href="/about"
-              className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
-            >
-              More about me
-            </Link>
+        <div
+          className={
+            principles.length > 0
+              ? "grid gap-4 lg:grid-cols-2 lg:items-stretch"
+              : "grid gap-4"
           }
-        />
+        >
+          <SpotlightSurface className="flex h-full min-w-0 flex-col rounded-3xl p-6 sm:p-8">
+            <RevealFade className="relative z-10 flex h-full flex-col justify-between gap-6">
+              <div>
+                <h2 className="font-display text-[clamp(2rem,3.4vw,3rem)] font-normal leading-[1.05] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
+                  {title}
+                </h2>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-12">
-          <div className="min-w-0 max-w-[54ch] space-y-3.5 text-sm leading-relaxed text-[var(--color-text-secondary)] sm:text-[15px]">
-            {paragraphs.map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
-          </div>
+                <div className="mt-4 max-w-[54ch] space-y-3 text-[15px] leading-[1.6] text-[var(--color-text-secondary)]">
+                  {paragraphs.map((paragraph, idx) => {
+                    if (idx === 0) {
+                      const { lead, rest } = splitOpeningSentence(paragraph);
+                      if (lead) {
+                        return (
+                          <p key={idx}>
+                            <span className="text-[var(--color-text-primary)]">
+                              {lead}
+                            </span>
+                            {rest}
+                          </p>
+                        );
+                      }
+                    }
+                    return <p key={idx}>{paragraph}</p>;
+                  })}
+                </div>
+              </div>
+
+              <Link
+                href="/about"
+                className="group inline-flex min-h-[44px] w-fit items-center gap-1.5 text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              >
+                <span>More about me</span>
+                <FiArrowUpRight
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 text-[var(--color-text-muted)] transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-accent)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                />
+              </Link>
+            </RevealFade>
+          </SpotlightSurface>
 
           {principles.length > 0 ? (
-            <div className="min-w-0 border-t border-[var(--color-border)] pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
-                Engineering principles
-              </h3>
-              <ul className="mt-3.5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col">
+              <h3 className="sr-only">Engineering principles</h3>
+              <ul className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-4">
                 {principles.map((value, idx) => {
                   const separatorIndex = value.indexOf(" — ");
                   const hasLead = separatorIndex > 0;
                   const lead = hasLead ? value.slice(0, separatorIndex) : null;
-                  const detail = hasLead ? value.slice(separatorIndex + 3) : value;
+                  const rawDetail = hasLead
+                    ? value.slice(separatorIndex + 3)
+                    : value;
+                  const detail =
+                    hasLead && rawDetail.length > 0
+                      ? rawDetail.charAt(0).toUpperCase() + rawDetail.slice(1)
+                      : rawDetail;
 
                   return (
-                    <li key={`${value}-${idx}`} className="min-w-0">
-                      {lead ? (
-                        <>
-                          <p className="flex items-center gap-2 text-sm font-medium text-[var(--color-text-primary)]">
+                    <SpotlightSurface
+                      key={`${value}-${idx}`}
+                      as="li"
+                      className="flex h-full min-w-0 flex-col justify-center rounded-2xl px-5 py-4"
+                    >
+                      <RevealFade
+                        delay={Math.min(idx * 0.06, 0.24)}
+                        y={14}
+                        className="relative z-10 flex flex-col gap-1.5"
+                      >
+                        {lead ? (
+                          <>
+                            <p className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[var(--color-text-primary)]">
+                              <span
+                                className="mt-[0.46em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
+                                aria-hidden="true"
+                              />
+                              <span>{lead}</span>
+                            </p>
+                            <p className="pl-4 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                              {detail}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--color-text-secondary)]">
                             <span
-                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
+                              className="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
                               aria-hidden="true"
                             />
-                            <span>{lead}</span>
+                            <span>{detail}</span>
                           </p>
-                          <p className="mt-1 pl-3.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
-                            {detail}
-                          </p>
-                        </>
-                      ) : (
-                        <p className="flex items-start gap-2 text-sm leading-snug text-[var(--color-text-secondary)]">
-                          <span
-                            className="mt-[0.48em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
-                            aria-hidden="true"
-                          />
-                          <span>{detail}</span>
-                        </p>
-                      )}
-                    </li>
+                        )}
+                      </RevealFade>
+                    </SpotlightSurface>
                   );
                 })}
               </ul>
             </div>
           ) : null}
         </div>
-
-        <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-[var(--color-border)] pt-6 sm:grid-cols-4">
-          {statTicker.map((fact) => (
-            <div key={fact.id} className="flex flex-col-reverse justify-end">
-              <dt className="mt-1 text-xs leading-snug text-[var(--color-text-muted)]">
-                {fact.description}
-              </dt>
-              <dd className="font-mono text-2xl font-semibold tabular-nums text-[var(--color-text-primary)]">
-                {fact.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   );

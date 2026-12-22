@@ -1,10 +1,12 @@
 "use client";
 
+import { m } from "motion/react";
 import { useMemo, useState } from "react";
 import { CertificateCard } from "@/components/ui/CertificateCard";
 import { CertificateDetailsOverlay } from "@/components/ui/CertificateDetailsOverlay";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { buildCategoryFilterPills } from "@/lib/category-utils";
+import { APPLE_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { CertificateCategory, CertificateData, CmsCategory } from "@/types";
 
@@ -54,11 +56,11 @@ export function CertificatesGrid({
     <>
       <section className="px-5 pb-16 sm:px-8 lg:pb-20">
         <div className="container-width">
-          <div className="rail-scroll mb-6 overflow-x-auto pb-1 sm:pb-0">
+          <m.div layoutScroll className="rail-scroll mb-8 overflow-x-auto pb-1 sm:pb-0">
             <div
               role="group"
               aria-label="Filter certificates by category"
-              className="flex min-w-max items-center gap-2"
+              className="inline-flex min-w-max items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-1"
             >
               {categoryFilters.map(({ slug, label }) => {
                 const active = activeFilter === slug;
@@ -70,18 +72,26 @@ export function CertificatesGrid({
                     aria-pressed={active}
                     onClick={() => setActiveFilter(slug)}
                     className={cn(
-                      "inline-flex min-h-[44px] items-center rounded-lg border px-3.5 text-sm font-medium transition-[border-color,background-color,color] duration-150",
+                      "relative inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
                       active
-                        ? "border-[var(--color-accent-border)] bg-[var(--color-accent-dim)] text-[var(--color-accent)]"
-                        : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]",
+                        ? "text-[var(--color-text-primary)]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
                     )}
                   >
-                    {label}
+                    {active ? (
+                      <m.span
+                        layoutId="certificates-category-pill"
+                        transition={APPLE_SPRING}
+                        aria-hidden="true"
+                        className="apple-specular-top absolute inset-0 rounded-full border border-[var(--color-border-hover)] bg-[var(--color-surface-elevated)]"
+                      />
+                    ) : null}
+                    <span className="relative z-10 whitespace-nowrap">{label}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </m.div>
 
           {filteredCertificates.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
@@ -94,7 +104,7 @@ export function CertificatesGrid({
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-10 text-center">
+            <div className="apple-surface rounded-3xl px-6 py-12 text-center">
               <p className="text-sm text-[var(--color-text-secondary)]">
                 No certificates in this category yet.
               </p>
@@ -102,7 +112,7 @@ export function CertificatesGrid({
                 <button
                   type="button"
                   onClick={() => setActiveFilter("all")}
-                  className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--color-border)] px-4 text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:border-[var(--color-border-hover)] hover:text-[var(--color-accent)]"
+                  className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[var(--color-border-hover)] bg-white/[0.04] px-5 text-sm font-medium text-[var(--color-text-primary)] transition-[background-color,border-color] duration-150 hover:bg-white/[0.08]"
                 >
                   Show all
                 </button>

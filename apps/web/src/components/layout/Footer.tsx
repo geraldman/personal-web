@@ -19,25 +19,40 @@ export function Footer({
     : null;
 
   return (
-    <footer className="border-t border-[var(--color-border)] px-5 py-8 sm:px-8">
-      <div className="container-width flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <Image
-            src="/assets/logo.png"
-            alt=""
-            width={28}
-            height={28}
-            className="h-7 w-auto"
-          />
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
-            Gerald Manurung
-          </p>
+    <footer className="border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-7 sm:px-8 sm:py-8">
+      <div className="container-width flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+        <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/assets/logo.png"
+              alt=""
+              width={28}
+              height={28}
+              className="h-7 w-auto"
+            />
+            <p className="text-sm text-[var(--color-text-muted)]">
+              © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
+              Gerald Manurung
+            </p>
+          </div>
+
+          {commitHref && shortSha ? (
+            <Link
+              href={commitHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View commit ${shortSha}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--color-text-muted)] transition-colors duration-150 hover:text-[var(--color-accent)] sm:hidden"
+            >
+              <FiGitCommit className="h-3.5 w-3.5" aria-hidden="true" />
+              {shortSha}
+            </Link>
+          ) : null}
         </div>
 
         <nav
           aria-label="Social links"
-          className="flex flex-wrap items-center gap-x-5 gap-y-1"
+          className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 border-t border-[var(--color-border)] pt-3 sm:w-auto sm:border-t-0 sm:pt-0"
         >
           {socialLinks.map((link) => {
             const isExternal = link.href.startsWith("http");
@@ -60,7 +75,7 @@ export function Footer({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`View commit ${shortSha}`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="hidden min-h-[44px] items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--color-text-muted)] transition-colors duration-150 hover:text-[var(--color-accent)] sm:inline-flex"
             >
               <FiGitCommit className="h-3.5 w-3.5" aria-hidden="true" />
               {shortSha}
