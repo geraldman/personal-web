@@ -46,7 +46,7 @@ export function AboutSection({
         <div
           className={
             principles.length > 0
-              ? "grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch"
+              ? "grid gap-4 lg:grid-cols-2 lg:items-stretch"
               : "grid gap-4"
           }
         >
@@ -94,7 +94,7 @@ export function AboutSection({
           {principles.length > 0 ? (
             <div className="flex min-w-0 flex-col">
               <h3 className="sr-only">Engineering principles</h3>
-              <ul className="grid flex-1 gap-4 sm:grid-cols-2">
+              <ul className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-4">
                 {principles.map((value, idx) => {
                   const separatorIndex = value.indexOf(" — ");
                   const hasLead = separatorIndex > 0;
@@ -111,12 +111,12 @@ export function AboutSection({
                     <SpotlightSurface
                       key={`${value}-${idx}`}
                       as="li"
-                      className="flex h-full min-w-0 flex-col rounded-2xl p-5"
+                      className="flex h-full min-w-0 flex-col justify-center rounded-2xl px-5 py-4"
                     >
                       <RevealFade
                         delay={Math.min(idx * 0.06, 0.24)}
                         y={14}
-                        className="relative z-10 flex flex-col gap-2"
+                        className="relative z-10 flex flex-col gap-1.5"
                       >
                         {lead ? (
                           <>

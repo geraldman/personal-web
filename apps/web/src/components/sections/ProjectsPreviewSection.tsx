@@ -25,7 +25,7 @@ export function ProjectsPreviewSection({
     .filter((project) => project.featured)
     .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
   const remaining = projects.filter((project) => !project.featured);
-  const railProjects = [...featured, ...remaining].slice(0, 8);
+  const railProjects = [...featured, ...remaining].slice(0, 6);
 
   return (
     <>
