@@ -1,6 +1,13 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/Button";
 import { getBlogPosts } from "@/lib/blog";
+import type { BlogCategory } from "@/types";
+
+const categoryLabels: Record<BlogCategory, string> = {
+  security: "Security",
+  ctf: "CTF",
+  template: "Template",
+};
 
 export default async function BlogPage() {
   const posts = await getBlogPosts();
@@ -8,45 +15,62 @@ export default async function BlogPage() {
   return (
     <>
       <PageHeader
-        label="blog"
         title="Blog and Writeups"
         description="Writeups and templates that document security work with proof and fixes."
       />
-      <section className="section-padding pt-0">
-        <div className="container-width grid gap-4 lg:grid-cols-2 lg:gap-6">
-          {posts.map((post) => (
-            <article key={post.slug} className="glass rounded-2xl p-6">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full border border-[var(--color-border)] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--color-text-secondary)]">
-                  {post.category}
-                </span>
-                <span className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
-                  {post.date}
-                </span>
-              </div>
-
-              <h2 className="mt-4 text-2xl font-semibold text-[var(--color-text-primary)]">
-                {post.title}
-              </h2>
-              <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-                {post.excerpt}
+      <section className="px-5 pb-16 sm:px-8 lg:pb-20">
+        <div className="container-width">
+          {posts.length === 0 ? (
+            <div className="border-t border-[var(--color-border)] py-12">
+              <p className="text-[15px] text-[var(--color-text-secondary)]">
+                No writeups published yet. Check back soon.
               </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
+              {posts.map((post) => (
+                <li key={post.slug}>
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="group flex min-h-[44px] flex-col gap-3 py-6 transition-colors duration-150 hover:bg-[var(--color-bg-secondary)] sm:flex-row sm:items-start sm:justify-between sm:gap-8 sm:px-3"
+                  >
+                    <div className="min-w-0 space-y-2">
+                      <h2 className="text-xl font-medium leading-[1.3] tracking-[-0.015em] text-[var(--color-text-primary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]">
+                        {post.title}
+                      </h2>
+                      <p className="max-w-[64ch] text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                        {post.excerpt}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
+                        <span className="inline-flex items-center rounded-full border border-[var(--color-border)] px-2.5 py-0.5 text-xs text-[var(--color-text-secondary)]">
+                          {categoryLabels[post.category] ?? post.category}
+                        </span>
+                        <span className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+                          {post.date}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="text-[var(--color-border-hover)]"
+                        >
+                          ·
+                        </span>
+                        <span className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+                          {post.readTime}
+                        </span>
+                      </div>
+                    </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button
-                  href={`/blog/${post.slug}`}
-                  variant="outlined"
-                  size="sm"
-                  className="font-mono text-xs uppercase tracking-[0.14em]"
-                >
-                  Read writeup
-                </Button>
-                <span className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
-                  {post.readTime}
-                </span>
-              </div>
-            </article>
-          ))}
+                    <span
+                      aria-hidden="true"
+                      className="hidden shrink-0 pt-1 text-sm text-[var(--color-text-muted)] transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--color-accent)] sm:inline-block"
+                    >
+                      →
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </>

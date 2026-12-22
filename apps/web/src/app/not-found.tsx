@@ -1,56 +1,75 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
-    <section className="section-padding min-h-[calc(100vh-var(--nav-height))] pt-[calc(var(--nav-height)+4rem)]">
+    <section className="px-5 py-16 sm:px-8 lg:py-24">
       <div className="container-width">
-        <div className="relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-12 md:px-10">
-          <div className="relative z-10 max-w-2xl">
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-[var(--color-text-muted)]">
-              {"// route not found"}
-            </p>
-            <h1 className="mt-4 text-5xl font-semibold text-[var(--color-text-primary)] sm:text-6xl lg:text-7xl">
-              404
-            </h1>
-            <p className="mt-4 text-sm text-[var(--color-text-secondary)] lg:text-base">
-              The path you tried does not exist or has moved. Choose a safe
-              vector below.
-            </p>
+        <div className="max-w-xl">
+          <p className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+            404
+          </p>
+          <h1 className="mt-3 text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance text-[var(--color-text-primary)]">
+            Page not found
+          </h1>
+          <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[var(--color-text-secondary)] sm:text-base">
+            The page you requested does not exist or may have moved.
+          </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/" variant="primary" size="lg">
-                Back home
-              </Button>
-              <Button href="/projects" variant="outlined" size="lg">
-                View projects
-              </Button>
-              <Button href="/#contact" variant="ghost" size="lg">
-                Contact
-              </Button>
-            </div>
-
-            <div className="mt-10 grid gap-4 sm:grid-cols-2">
-              <div className="glass rounded-2xl p-4">
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
-                  Suggested paths
-                </p>
-                <ul className="mt-3 space-y-2 text-sm text-[var(--color-text-secondary)]">
-                  <li>Home - /</li>
-                  <li>Projects - /projects</li>
-                  <li>Blog - /blog</li>
-                </ul>
-              </div>
-              <div className="glass rounded-2xl p-4">
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
-                  Status
-                </p>
-                <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
-                  No matching route. The system returned a not found state to
-                  protect the surface.
-                </p>
-              </div>
-            </div>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button href="/" variant="primary" size="md">
+              Back home
+            </Button>
+            <Button href="/projects" variant="outlined" size="md">
+              View projects
+            </Button>
+            <Button href="/#contact" variant="ghost" size="md">
+              Contact
+            </Button>
           </div>
+
+          <nav
+            aria-label="Suggested pages"
+            className="mt-10 border-t border-[var(--color-border)] pt-6"
+          >
+            <p className="text-xs font-medium text-[var(--color-text-muted)]">
+              Suggested pages
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--color-text-secondary)]">
+              <li>
+                <Link
+                  href="/about"
+                  className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-[var(--color-accent)]"
+                >
+                  About
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/projects"
+                  className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-[var(--color-accent)]"
+                >
+                  Projects
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/blog"
+                  className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-[var(--color-accent)]"
+                >
+                  Blog
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/certificates"
+                  className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-[var(--color-accent)]"
+                >
+                  Certificates
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </div>
       </div>
     </section>

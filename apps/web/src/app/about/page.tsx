@@ -1,17 +1,22 @@
 import { DetailedAboutSection } from "@/components/sections/DetailedAboutSection";
-import { LongSkillsSection } from "@/components/sections/LongSkillSection";
-import { getPublishedAboutData, getPublishedSkillsAndValues } from "@/lib/cms";
+import { SkillsSection } from "@/components/sections/SkillsSection";
+import {
+  getPublishedAboutData,
+  getPublishedProjects,
+  getPublishedSkillsAndValues,
+} from "@/lib/cms";
 
 export default async function AboutPage() {
-  const [{ profile, sections }, { skills }] = await Promise.all([
+  const [{ profile, sections }, { skills }, projects] = await Promise.all([
     getPublishedAboutData(),
     getPublishedSkillsAndValues(),
+    getPublishedProjects(),
   ]);
 
   return (
     <>
       <DetailedAboutSection profile={profile} sections={sections} />
-      <LongSkillsSection skills={skills} />
+      <SkillsSection skills={skills} projects={projects} />
     </>
   );
 }
