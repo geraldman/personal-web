@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { FiExternalLink } from "react-icons/fi";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { cn } from "@/lib/utils";
 import { CertificateData } from "@/types";
@@ -36,7 +36,7 @@ export function CertificateDetailsOverlay({ certificate, onClose }: CertificateD
 
           {certificate.previewImage ? (
             <div className="relative mt-5 aspect-[16/9] w-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
-              <Image
+              <ImageWithSkeleton
                 src={certificate.previewImage}
                 alt={`${certificate.title} document preview`}
                 fill

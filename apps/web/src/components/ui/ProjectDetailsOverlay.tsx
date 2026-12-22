@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FiExternalLink } from "react-icons/fi";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { resolveCategoryLabel } from "@/lib/category-utils";
@@ -71,7 +71,7 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
 
           {activeImage ? (
             <div className="relative mt-5 aspect-[16/9] w-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
-              <Image
+              <ImageWithSkeleton
                 src={activeImage}
                 alt={`${project.title} preview`}
                 fill
@@ -100,7 +100,7 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
                         : "border-[var(--color-border)] hover:border-[var(--color-border-hover)]",
                     )}
                   >
-                    <Image
+                    <ImageWithSkeleton
                       src={imageUrl}
                       alt={`${project.title} preview ${index + 1}`}
                       fill

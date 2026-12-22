@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 import { ProjectData } from "@/types";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +77,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
           onBlur={handlePreviewStop}
         >
           {primaryImage ? (
-            <Image
+            <ImageWithSkeleton
               src={primaryImage}
               alt={`${project.title} preview`}
               fill

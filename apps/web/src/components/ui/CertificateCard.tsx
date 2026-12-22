@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { CertificateData } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ export function CertificateCard({ certificate, onOpenDetails }: CertificateCardP
     <>
       <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
         {certificate.previewImage ? (
-          <Image
+          <ImageWithSkeleton
             src={certificate.previewImage}
             alt={`${certificate.title} document preview`}
             fill

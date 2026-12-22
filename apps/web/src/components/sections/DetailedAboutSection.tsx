@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import { FiExternalLink } from "react-icons/fi";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { ExperienceDetailsOverlay } from "@/components/ui/ExperienceDetailsOverlay";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import type { CmsAboutSection, CmsSiteProfile, TimelineItem } from "@/types";
 
@@ -101,7 +101,7 @@ export function DetailedAboutSection({
           </div>
 
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[20rem] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:mx-0 lg:ml-auto lg:max-w-[22rem]">
-            <Image
+            <ImageWithSkeleton
               src={profile.portrait_url}
               alt={`${profile.owner_name} portrait`}
               fill

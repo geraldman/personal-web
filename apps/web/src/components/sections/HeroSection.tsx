@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import type { CmsSiteProfile } from "@/types";
 
 const DEFAULT_STATUS_MESSAGES = [
@@ -86,7 +86,7 @@ export function HeroSection({ profile }: { profile?: CmsSiteProfile }) {
 
         <div className="w-full max-w-[14rem] sm:max-w-[16rem] lg:ml-auto lg:max-w-[20rem]">
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-            <Image
+            <ImageWithSkeleton
               src={portraitUrl}
               alt="Gerald Manurung"
               fill
