@@ -32,7 +32,8 @@ export const techItems = [
   ];
 
 export const securityValues = [
-    "Cryptography",
-    "Web Security Best Practices",
-    "Cybersecurity Compliance Framework",
+    "Secure by default — enforce least privilege, strict boundaries, and safe defaults before shipping features.",
+    "Simplicity over cleverness — smaller surface area means fewer bugs, easier audits, and faster maintenance.",
+    "Fail closed & verify inputs — treat every boundary as untrusted; validate server-side and handle failure explicitly.",
+    "Ship fast, measure in production — optimize for real latency, reliability, and observable behavior over theory.",
   ];

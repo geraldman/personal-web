@@ -1,27 +1,67 @@
 "use client";
 
-import { AnimatedSection } from "@/components/shared/AnimatedSection";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FiArrowUpRight } from "react-icons/fi";
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { ProjectDetailsOverlay } from "@/components/ui/ProjectDetailsOverlay";
+import { useOverlayHistory } from "@/hooks/useOverlayHistory";
+import {
+  buildSkillFilterOptions,
+  resolveSkillCategory,
+  type SkillCategorySlug,
+} from "@/lib/skill-categories";
 import { BUILTIN_TECH_SYMBOLS, techIcons } from "@/lib/techIcons";
-import { useInView } from "framer-motion";
-import { useRef, type CSSProperties } from "react";
-import type { CmsSkillItem } from "@/types";
+import { cn } from "@/lib/utils";
+import type { CmsSkillItem, ProjectData } from "@/types";
 
-function SkillMarqueeIcon({ item }: { item: CmsSkillItem }) {
+interface SkillsSectionProps {
+  skills: CmsSkillItem[];
+  securityValues?: string[];
+  projects?: ProjectData[];
+  title?: string;
+  description?: string;
+}
+
+interface ActivePopover {
+  skill: CmsSkillItem;
+  anchor: {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    centerY: number;
+    containerWidth: number;
+    containerHeight: number;
+  };
+}
+
+const statusDotStyle: Record<ProjectData["status"], string> = {
+  live: "bg-[var(--color-success)]",
+  "in-progress": "bg-[var(--color-warning)]",
+  archived: "bg-[var(--color-text-muted)]",
+};
+
+function SkillCircleIcon({ item }: { item: CmsSkillItem }) {
   if (item.icon_kind === "uploaded") {
     return (
       /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP brand logos */
       <img
         src={item.icon_ref}
-        alt={item.label}
-        className="h-7 w-7 object-contain transition-colors duration-200 sm:h-8 sm:w-8 md:h-9 md:w-9"
+        alt=""
+        width={24}
+        height={24}
+        className="h-6 w-6 shrink-0 object-contain"
       />
     );
   }
 
   if (item.icon_kind === "badge") {
     return (
-      <span className="px-1.5 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--color-text-secondary)] sm:text-[10px]">
+      <span
+        className="font-mono text-xs font-medium leading-none text-[var(--color-text-primary)]"
+        aria-hidden="true"
+      >
         {item.icon_ref}
       </span>
     );
@@ -32,137 +72,394 @@ function SkillMarqueeIcon({ item }: { item: CmsSkillItem }) {
   if (SymbolIcon) {
     return (
       <SymbolIcon
-        className="h-7 w-7 transition-colors duration-200 sm:h-8 sm:w-8 md:h-9 md:w-9"
+        className="h-6 w-6 shrink-0"
         style={{ color: item.color }}
+        aria-hidden="true"
       />
     );
   }
 
   return (
-    <span className="px-1.5 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--color-text-secondary)] sm:text-[10px]">
-      {item.label}
+    <span
+      className="font-mono text-xs font-medium leading-none text-[var(--color-text-primary)]"
+      aria-hidden="true"
+    >
+      {item.label.slice(0, 2).toUpperCase()}
     </span>
   );
 }
 
 export function SkillsSection({
   skills,
-  securityValues,
-}: {
-  skills: CmsSkillItem[];
-  securityValues: string[];
-}) {
-  const marqueeRef = useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(marqueeRef, { amount: 0.2 });
+  projects,
+  title = "Core stack",
+  description = "Filter by domain or select a logo to inspect projects built with it.",
+}: SkillsSectionProps) {
+  const [activeCategory, setActiveCategory] = useState<SkillCategorySlug>("all");
+  const [popover, setPopover] = useState<ActivePopover | null>(null);
+  const [activeProject, setActiveProject] = useState<ProjectData | null>(null);
 
-  const marqueeItems = skills.filter((s) => s.show_in_marquee);
-  const mid = Math.ceil(marqueeItems.length / 2);
-  const rows = [marqueeItems.slice(0, mid), marqueeItems.slice(mid)].filter(
-    (r) => r.length > 0,
+  const clusterRef = useRef<HTMLDivElement | null>(null);
+
+  const filterOptions = useMemo(
+    () => buildSkillFilterOptions(skills),
+    [skills],
   );
 
-  const trackStyles: CSSProperties[] = [
-    { "--marquee-duration": "30s", "--marquee-duration-mobile": "20s" } as CSSProperties,
-    { "--marquee-duration": "30s", "--marquee-duration-mobile": "20s" } as CSSProperties,
-  ];
+  const filteredSkills = useMemo(() => {
+    if (activeCategory === "all") return skills;
+    return skills.filter((item) => resolveSkillCategory(item.key) === activeCategory);
+  }, [skills, activeCategory]);
 
-  return (
-    <AnimatedSection id="skills" className="bg-[var(--color-bg-secondary)]">
-      <div className="container-width">
-        <SectionHeader
-          label="skills"
-          title="The Architecture"
-          description="The core technologies I use to build resilient systems and automate complex workflows."
-        />
+  const projectById = useMemo(() => {
+    const map = new Map<string, ProjectData>();
+    for (const p of projects ?? []) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [projects]);
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,3fr)] lg:items-start xl:gap-8">
-          <div ref={marqueeRef} className="min-w-0 space-y-4 sm:space-y-6">
-            {rows.map((row, rowIndex) => (
-              <div key={`skills-row-${rowIndex}`} className="marquee">
-                <div
-                  className="marquee-track"
-                  data-direction={rowIndex % 2 === 1 ? "right" : "left"}
-                  data-paused={isInView ? "false" : "true"}
-                  style={trackStyles[rowIndex]}
-                >
-                  {[...row, ...row].map((item, itemIndex) => (
-                    <div
-                      key={`${item.key}-${itemIndex}`}
-                      className="marquee-item group relative"
-                    >
+  const { handleCloseOverlay: handleCloseProject } = useOverlayHistory({
+    activeItem: activeProject,
+    setActiveItem: setActiveProject,
+    paramName: "project",
+  });
+
+  useEffect(() => {
+    if (!popover) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !activeProject) {
+        setPopover(null);
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (clusterRef.current && !clusterRef.current.contains(target)) {
+        setPopover(null);
+      }
+    };
+
+    const onResize = () => {
+      setPopover(null);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [popover, activeProject]);
+
+  const handleToggleSkill = (
+    item: CmsSkillItem,
+    buttonEl: HTMLButtonElement,
+  ) => {
+    if (popover?.skill.key === item.key) {
+      setPopover(null);
+      return;
+    }
+
+    const clusterEl = clusterRef.current;
+    if (!clusterEl) return;
+
+    const circleEl =
+      buttonEl.querySelector<HTMLElement>("[data-skill-circle]") ?? buttonEl;
+    const cRect = clusterEl.getBoundingClientRect();
+    const r = circleEl.getBoundingClientRect();
+
+    const left = r.left - cRect.left;
+    const right = r.right - cRect.left;
+    const top = r.top - cRect.top;
+    const bottom = r.bottom - cRect.top;
+
+    setPopover({
+      skill: item,
+      anchor: {
+        left,
+        right,
+        top,
+        bottom,
+        centerY: top + r.height / 2,
+        containerWidth: cRect.width,
+        containerHeight: cRect.height,
+      },
+    });
+  };
+
+  const handleSelectProject = (project: ProjectData) => {
+    setPopover(null);
+    setActiveProject(project);
+  };
+
+  const handleSelectCategory = (slug: SkillCategorySlug) => {
+    setActiveCategory(slug);
+    setPopover(null);
+  };
+
+  const renderFloatingCards = () => {
+    if (!popover) return null;
+
+    const { skill, anchor } = popover;
+    const visibleProjects = skill.relatedProjects.slice(0, 3);
+    const remainingCount = Math.max(0, skill.relatedProjects.length - 3);
+
+    const isMobile = anchor.containerWidth < 560;
+    const openOnLeft = !isMobile && anchor.containerWidth - anchor.right < 330;
+    const nearTop = anchor.top < 110;
+    const nearBottom = anchor.containerHeight - anchor.bottom < 110;
+
+    const verticalStyle: React.CSSProperties = nearTop
+      ? { top: `${Math.max(0, anchor.top)}px` }
+      : nearBottom
+        ? { bottom: "0px" }
+        : {
+            top: `${anchor.centerY}px`,
+            transform: "translateY(-50%)",
+          };
+
+    const containerStyle: React.CSSProperties = isMobile
+      ? {
+          left: 0,
+          right: 0,
+          top: `${anchor.bottom + 30}px`,
+        }
+      : openOnLeft
+        ? {
+            right: `${Math.max(0, anchor.containerWidth - anchor.left + 14)}px`,
+            ...verticalStyle,
+          }
+        : {
+            left: `${anchor.right + 14}px`,
+            ...verticalStyle,
+          };
+
+    return (
+      <div
+        role="region"
+        aria-label={`Projects using ${skill.label}`}
+        style={containerStyle}
+        className={cn(
+          "modal-backdrop-in absolute z-30 flex",
+          nearTop ? "items-start" : nearBottom ? "items-end" : "items-center",
+          isMobile ? "w-full" : "w-[300px]",
+          openOnLeft && "flex-row-reverse",
+        )}
+      >
+        {!isMobile ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-px w-3 shrink-0 bg-[var(--color-accent-border)]",
+              nearTop && "mt-8",
+              nearBottom && "mb-8",
+            )}
+          />
+        ) : null}
+
+        <div className="flex w-full flex-col gap-2">
+          {visibleProjects.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {visibleProjects.map((related) => {
+                const fullProject = projectById.get(related.id);
+                const excerpt = fullProject?.description
+                  ?.replace(/\s+/g, " ")
+                  .trim();
+
+                return (
+                  <li key={related.id} className="min-w-0">
+                    {fullProject ? (
                       <button
                         type="button"
-                        className="flex flex-col items-center gap-1.5 px-1.5 py-1.5 sm:gap-2 sm:px-2 sm:py-2"
-                        aria-label={`Projects using ${item.label}`}
+                        onClick={() => handleSelectProject(fullProject)}
+                        className="group flex w-full flex-col gap-1 rounded-xl border border-[var(--color-border-hover)] bg-[var(--color-bg)] px-3.5 py-2.5 text-left shadow-[0_12px_32px_rgba(0,0,0,0.65)] transition-[border-color,background-color] duration-150 hover:border-[var(--color-accent-border)] hover:bg-[var(--color-surface)]"
                       >
-                        <span className="flex h-12 w-12 items-center justify-center sm:h-16 sm:w-16 md:h-20 md:w-20">
-                          <SkillMarqueeIcon item={item} />
+                        <span className="flex w-full items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "h-1.5 w-1.5 shrink-0 rounded-full",
+                              statusDotStyle[fullProject.status],
+                            )}
+                          />
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]">
+                            {related.title}
+                          </span>
+                          <FiArrowUpRight
+                            size={14}
+                            aria-hidden="true"
+                            className="shrink-0 text-[var(--color-text-muted)] transition-colors duration-150 group-hover:text-[var(--color-accent)]"
+                          />
                         </span>
-
-                        <span className="hidden text-center font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-text-muted)] transition-colors duration-200 group-hover:text-[var(--color-text-primary)] xs:block sm:text-[10px]">
-                          {item.label}
-                        </span>
+                        {excerpt ? (
+                          <span className="line-clamp-2 pl-3.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
+                            {excerpt}
+                          </span>
+                        ) : null}
                       </button>
-
-                      <div className="pointer-events-none absolute left-1/2 top-0 z-20 hidden w-52 -translate-x-1/2 -translate-y-[calc(100%+0.75rem)] scale-95 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 opacity-0 shadow-[0_18px_40px_rgba(0,0,0,0.45)] transition-all duration-200 group-focus-within:scale-100 group-focus-within:opacity-100 group-hover:scale-100 group-hover:opacity-100 sm:block sm:w-60 sm:p-4">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--color-text-muted)]">
-                          Projects
-                        </p>
-                        {item.relatedProjects.length ? (
-                          <ul className="mt-3 space-y-2">
-                            {item.relatedProjects.map((project) => (
-                              <li
-                                key={`${item.key}-${project.id}`}
-                                className="flex min-w-0 items-center gap-2 text-sm text-[var(--color-text-secondary)]"
-                              >
-                                <span
-                                  className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dim)]"
-                                  aria-hidden="true"
-                                />
-                                <span className="truncate">{project.title}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
-                            {"// no projects yet"}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <aside className="glass rounded-2xl p-5 sm:p-6">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--color-text-muted)]">
-              {"// security values"}
-            </p>
-            <h3 className="mt-3 text-lg font-semibold text-[var(--color-text-primary)]">
-              Principles that guide the work
-            </h3>
-            <p className="mt-3 text-sm text-[var(--color-text-secondary)] lg:text-base">
-              Beyond the tools, these are the security lenses I apply to every build.
-            </p>
-            <ul className="mt-5 space-y-3">
-              {securityValues.map((value) => (
-                <li
-                  key={value}
-                  className="flex items-start gap-3 text-sm text-[var(--color-text-secondary)]"
-                >
-                  <span
-                    className="mt-2 h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]"
-                    aria-hidden="true"
-                  />
-                  <span>{value}</span>
-                </li>
-              ))}
+                    ) : (
+                      <Link
+                        href={`/projects?tech=${encodeURIComponent(skill.key)}`}
+                        onClick={() => setPopover(null)}
+                        className="group flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-[var(--color-border-hover)] bg-[var(--color-bg)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--color-text-primary)] shadow-[0_12px_32px_rgba(0,0,0,0.65)] transition-[border-color,background-color,color] duration-150 hover:border-[var(--color-accent-border)] hover:bg-[var(--color-surface)] hover:text-[var(--color-accent)]"
+                      >
+                        <span className="min-w-0 flex-1 truncate">
+                          {related.title}
+                        </span>
+                        <FiArrowUpRight
+                          size={14}
+                          aria-hidden="true"
+                          className="shrink-0 text-[var(--color-text-muted)]"
+                        />
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-          </aside>
+          ) : (
+            <p className="rounded-xl border border-[var(--color-border-hover)] bg-[var(--color-bg)] px-3.5 py-3 text-xs leading-relaxed text-[var(--color-text-muted)] shadow-[0_12px_32px_rgba(0,0,0,0.65)]">
+              No public projects linked yet.
+            </p>
+          )}
+
+          {remainingCount > 0 ? (
+            <Link
+              href={`/projects?tech=${encodeURIComponent(skill.key)}`}
+              onClick={() => setPopover(null)}
+              className="inline-flex min-h-[36px] w-fit items-center gap-1.5 rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-bg)] px-3 text-xs font-medium text-[var(--color-accent)] shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[border-color,background-color] duration-150 hover:bg-[var(--color-surface)]"
+            >
+              <span>and {remainingCount} more…</span>
+              <FiArrowUpRight size={13} aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
       </div>
-    </AnimatedSection>
+    );
+  };
+
+  return (
+    <section
+      id="skills"
+      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-14 sm:px-8 lg:py-20"
+    >
+      <div className="container-width">
+        <SectionHeader title={title} description={description} className="mb-6" />
+
+        <div className="rail-scroll mb-8 overflow-x-auto pb-1">
+          <div
+            role="group"
+            aria-label="Filter core stack by category"
+            className="flex min-w-max items-center gap-2"
+          >
+            {filterOptions.map((option) => {
+              const active = activeCategory === option.slug;
+
+              return (
+                <button
+                  key={option.slug}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectCategory(option.slug)}
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-[border-color,background-color,color] duration-150",
+                    active
+                      ? "border-[var(--color-accent-border)] bg-[var(--color-accent-dim)] text-[var(--color-accent)]"
+                      : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]",
+                  )}
+                >
+                  <span>{option.label}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-xs tabular-nums",
+                      active
+                        ? "text-[var(--color-accent)]/85"
+                        : "text-[var(--color-text-muted)]",
+                    )}
+                  >
+                    {option.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div ref={clusterRef} className="relative">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-5 sm:gap-x-5 sm:gap-y-6">
+            {filteredSkills.map((item) => {
+              const count = item.relatedProjects.length;
+              const isActive = popover?.skill.key === item.key;
+              const isDimmed = Boolean(popover) && !isActive;
+              const ariaLabel =
+                count > 0
+                  ? `${item.label}, ${count} ${count === 1 ? "project" : "projects"}`
+                  : item.label;
+
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  title={item.label}
+                  aria-expanded={isActive}
+                  onClick={(event) => handleToggleSkill(item, event.currentTarget)}
+                  aria-label={ariaLabel}
+                  className={cn(
+                    "group relative flex w-[72px] flex-col items-center gap-2 rounded-xl text-center transition-opacity duration-150 sm:w-[78px]",
+                    isActive && "z-20 opacity-100",
+                    isDimmed && "opacity-30 hover:opacity-75",
+                  )}
+                >
+                  <span
+                    data-skill-circle
+                    className={cn(
+                      "relative flex h-14 w-14 items-center justify-center rounded-full border bg-[var(--color-surface)] transition-[border-color,background-color] duration-150 sm:h-16 sm:w-16",
+                      isActive
+                        ? "border-[var(--color-accent)] bg-[var(--color-surface-hover)]"
+                        : "border-[var(--color-border)] group-hover:border-[var(--color-border-hover)] group-hover:bg-[var(--color-surface-hover)]",
+                    )}
+                  >
+                    <SkillCircleIcon item={item} />
+                    {count > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border bg-[var(--color-bg)] px-1 font-mono text-[10px] leading-none tabular-nums transition-colors duration-150",
+                          isActive
+                            ? "border-[var(--color-accent-border)] text-[var(--color-accent)]"
+                            : "border-[var(--color-border-hover)] text-[var(--color-text-secondary)] group-hover:border-[var(--color-accent-border)] group-hover:text-[var(--color-accent)]",
+                        )}
+                      >
+                        {count}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={cn(
+                      "w-full truncate text-xs transition-colors duration-150",
+                      isActive
+                        ? "font-medium text-[var(--color-text-primary)]"
+                        : "text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {renderFloatingCards()}
+        </div>
+      </div>
+
+      <ProjectDetailsOverlay project={activeProject} onClose={handleCloseProject} />
+    </section>
   );
 }

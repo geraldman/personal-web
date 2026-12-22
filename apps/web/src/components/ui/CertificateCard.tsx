@@ -1,17 +1,18 @@
 "use client";
 
-import Image from "next/image";
+import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { CertificateData } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface CertificateCardProps {
   certificate: CertificateData;
   onOpenDetails?: (certificate: CertificateData) => void;
 }
 
-const statusTone: Record<CertificateData["status"], string> = {
-  completed: "text-[var(--color-success)]",
-  "in-progress": "text-[var(--color-warning)]",
-  planned: "text-[var(--color-text-muted)]",
+const statusDotTone: Record<CertificateData["status"], string> = {
+  completed: "bg-[var(--color-success)]",
+  "in-progress": "bg-[var(--color-warning)]",
+  planned: "bg-[var(--color-text-muted)]",
 };
 
 export function CertificateCard({ certificate, onOpenDetails }: CertificateCardProps) {
@@ -19,42 +20,48 @@ export function CertificateCard({ certificate, onOpenDetails }: CertificateCardP
 
   const content = (
     <>
-      <div className="mb-4 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-hover)]">
-        <div className="relative aspect-[16/9] w-full">
-          {certificate.previewImage ? (
-            <Image
-              src={certificate.previewImage}
-              alt={`${certificate.title} document preview`}
-              fill
-              sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
-              className="object-cover object-center"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[var(--color-accent-dim)] font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-text-secondary)]">
-              Document preview
-            </div>
-          )}
-        </div>
+      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
+        {certificate.previewImage ? (
+          <ImageWithSkeleton
+            src={certificate.previewImage}
+            alt={`${certificate.title} document preview`}
+            fill
+            sizes="(min-width: 1024px) 41vw, (min-width: 640px) 54vw, 84vw"
+            className="object-cover object-center"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center font-mono text-xs text-[var(--color-text-muted)]">
+            Document preview
+          </div>
+        )}
       </div>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
+
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-xs text-[var(--color-text-muted)]">
             {certificate.issuer}
           </p>
-          <h3 className="mt-2 text-lg font-semibold text-[var(--color-text-primary)]">
-            {certificate.title}
-          </h3>
+          <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs text-[var(--color-text-muted)]">
+            <span
+              aria-hidden="true"
+              className={cn("h-1.5 w-1.5 rounded-full", statusDotTone[certificate.status])}
+            />
+            {certificate.status}
+          </span>
         </div>
-        <span className="font-mono text-xs uppercase tracking-[0.12em]">
-          <span className={statusTone[certificate.status]}>●</span> {certificate.status}
-        </span>
+
+        <h3 className="mt-1.5 text-lg font-medium leading-snug text-[var(--color-text-primary)]">
+          {certificate.title}
+        </h3>
+
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+          {certificate.summary}
+        </p>
+
+        <p className="mt-auto pt-4 font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+          {certificate.date}
+        </p>
       </div>
-      <p className="mt-3 line-clamp-2 text-sm text-[var(--color-text-secondary)]">
-        {certificate.summary}
-      </p>
-      <p className="mt-4 font-mono text-xs uppercase tracking-[0.12em] text-[var(--color-text-muted)]">
-        Target: {certificate.date}
-      </p>
     </>
   );
 
@@ -63,18 +70,18 @@ export function CertificateCard({ certificate, onOpenDetails }: CertificateCardP
   };
 
   return (
-    <article className="glass rounded-2xl p-5 transition-transform duration-200 hover:scale-[1.02] hover:border-[var(--color-border-hover)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] transition-[border-color,background-color] duration-150 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]">
       {isInteractive ? (
         <button
           type="button"
           onClick={handleOpenDetails}
-          className="w-full rounded-xl text-left outline-none focus-visible:outline-none"
+          className="flex flex-1 flex-col text-left"
           aria-label={`View details for ${certificate.title}`}
         >
           {content}
         </button>
       ) : (
-        content
+        <div className="flex flex-1 flex-col">{content}</div>
       )}
     </article>
   );

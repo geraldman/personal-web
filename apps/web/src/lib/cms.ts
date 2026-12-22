@@ -40,12 +40,12 @@ function getAnonClient() {
 const FALLBACK_SITE_PROFILE: CmsSiteProfile = {
   owner_name: "Gerald",
   hero_headline: "Hi, I'm Gerald",
-  hero_subtitle: "Security-focused Informatics Student & Full-Stack Engineer.",
+  hero_subtitle: "Software & Security Engineer · Informatics Student.",
   hero_bio:
-    "Full-stack engineer and Google Student Ambassador focused on defensive security. I design resilient, high-performance systems while specializing in AI-driven compliance tool and secure messaging protocols.",
+    "I design resilient system architecture and security tooling—from end-to-end telemetry pipelines and detection engines to hardened AI triage workflows and production web apps.",
   hero_status_messages: [
     "Available for new opportunities",
-    "Currently building Assetra",
+    "Engineering detection pipelines & hardened triage",
   ],
   cv_url: "/assets/cv/GeraldManurung.pdf",
   home_about_title: "Engineer first. Security always.",
@@ -55,7 +55,7 @@ const FALLBACK_SITE_PROFILE: CmsSiteProfile = {
   ],
   detailed_about_title: "About Gerald",
   detailed_about_paragraphs: [
-    "Hi, I am Gerald. I am an Informatics student at President University and a Google Student Ambassador dedicated to engineering full-stack applications that are resilient by design. I approach system architecture through the lens of adversarial thinking, ensuring that every feature I ship is not just functional, but hardened against exploitation.",
+    "Hi, I am Gerald. I am an Informatics student at President University dedicated to engineering resilient software systems and defensive security infrastructure. I approach system architecture through the lens of adversarial thinking, ensuring every layer is not just functional, but hardened against exploitation.",
     "Whether I am building AI-driven compliance platforms or secure messaging protocols, my focus remains on bridging the gap between rapid product development and rigorous security standards. Beyond the code, I thrive on solving complex problems where performance, scalability, and security intersect.",
     "My experience in many events has taught me how to lead cross-functional teams and manage technical debt in high-pressure environments. I am committed to building production-ready systems that users can trust, leveraging a modern stack and a security-first mindset to deliver software that stays up and stays secure.",
   ],
@@ -68,7 +68,7 @@ const FALLBACK_SITE_PROFILE: CmsSiteProfile = {
   },
   security_values: fallbackSecurityValues,
   contact_availability_text: "available · replies ~24h",
-  contact_focus_text: "currently building Assetra",
+  contact_focus_text: "system architecture & defensive security",
 };
 
 const FALLBACK_SOCIAL_LINKS: CmsSocialLink[] = SOCIAL_LINKS.map((link) => ({

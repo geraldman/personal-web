@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { FiX } from "react-icons/fi";
+import { cn } from "@/lib/utils";
+
+interface ModalShellProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  ariaLabel: string;
+  maxWidthClass?: string;
+  children: React.ReactNode;
+}
+
+export function ModalShell({
+  open,
+  onClose,
+  title,
+  subtitle,
+  ariaLabel,
+  maxWidthClass = "max-w-3xl",
+  children,
+}: ModalShellProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    const frame = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
+      previousFocusRef.current?.focus();
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(
+    <div
+      className="modal-backdrop-in fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ariaLabel}
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className={cn(
+          "modal-panel-in flex max-h-[88vh] w-full flex-col overflow-hidden rounded-xl border border-[var(--color-border-hover)] bg-[var(--color-surface)]",
+          maxWidthClass,
+        )}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            {subtitle ? (
+              <p className="font-mono text-xs text-[var(--color-text-muted)]">
+                {subtitle}
+              </p>
+            ) : null}
+            <h3 className="mt-0.5 text-lg font-semibold leading-snug text-[var(--color-text-primary)] sm:text-xl">
+              {title}
+            </h3>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] transition-[border-color,color] duration-150 hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+          >
+            <FiX size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="overlay-scrollbar overflow-y-auto px-5 py-5 sm:px-6">
+          {children}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

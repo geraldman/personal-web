@@ -3,6 +3,26 @@
 import { useEffect, useRef } from "react";
 import Script from "next/script";
 
+interface TurnstileRenderOptions {
+  sitekey: string;
+  callback: (token: string) => void;
+  "error-callback"?: () => void;
+  "expired-callback"?: () => void;
+  theme?: "light" | "dark" | "auto";
+}
+
+interface TurnstileApi {
+  render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
+  reset: (widgetId?: string) => void;
+  remove: (widgetId: string) => void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
 interface TurnstileProps {
   siteKey: string;
   onVerify: (token: string) => void;
@@ -16,8 +36,8 @@ export function Turnstile({ siteKey, onVerify, onError, onExpire }: TurnstilePro
   const widgetIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const turnstile = (window as any).turnstile;
-    
+    const turnstile = window.turnstile;
+
     if (turnstile && containerRef.current && !widgetIdRef.current) {
       widgetIdRef.current = turnstile.render(containerRef.current, {
         sitekey: siteKey,
@@ -37,7 +57,7 @@ export function Turnstile({ siteKey, onVerify, onError, onExpire }: TurnstilePro
   }, [siteKey, onVerify, onError, onExpire]);
 
   const handleScriptLoad = () => {
-    const turnstile = (window as any).turnstile;
+    const turnstile = window.turnstile;
     if (turnstile && containerRef.current && !widgetIdRef.current) {
       widgetIdRef.current = turnstile.render(containerRef.current, {
         sitekey: siteKey,

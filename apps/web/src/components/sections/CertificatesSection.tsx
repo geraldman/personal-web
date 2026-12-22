@@ -1,21 +1,19 @@
 "use client";
 
-import { AnimatedSection } from "@/components/shared/AnimatedSection";
-import { SectionHeader } from "@/components/shared/SectionHeader";
-import { Button } from "@/components/ui/Button";
+import { useState } from "react";
+import { EditorialRail } from "@/components/shared/EditorialRail";
 import { CertificateCard } from "@/components/ui/CertificateCard";
 import { CertificateDetailsOverlay } from "@/components/ui/CertificateDetailsOverlay";
 import { certificates as fallbackCertificates } from "@/data/certificates";
-import { useState } from "react";
-import { CertificateData } from "@/types";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
+import { CertificateData } from "@/types";
 
 export function CertificatesSection({
   certificates = fallbackCertificates,
 }: {
   certificates?: CertificateData[];
 }) {
-  const previewCertificates = certificates.slice(0, 3);
+  const railCertificates = certificates.slice(0, 8);
   const [activeCertificate, setActiveCertificate] = useState<CertificateData | null>(null);
 
   const { handleCloseOverlay } = useOverlayHistory({
@@ -25,38 +23,35 @@ export function CertificatesSection({
   });
 
   return (
-    <AnimatedSection id="certificates">
-      <div className="container-width">
-        <SectionHeader
-          label="certificates"
-          title="Certifications and ongoing tracks"
-          description="A growing set of credentials mapped to applied engineering and cybersecurity outcomes."
-        />
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {previewCertificates.map((slot) => (
+    <>
+      <EditorialRail
+        id="certificates"
+        title="Certifications"
+        description="Verified credentials across engineering, cloud, and cybersecurity tracks."
+        viewAllHref="/certificates"
+        viewAllLabel="All certificates"
+      >
+        {railCertificates.map((slot) => (
+          <div
+            key={slot.id}
+            className={
+              railCertificates.length <= 2
+                ? "w-[84%] shrink-0 snap-start sm:w-[48%] lg:min-w-0 lg:flex-1"
+                : "w-[84%] shrink-0 snap-start sm:w-[54%] lg:w-[41%]"
+            }
+          >
             <CertificateCard
-              key={slot.id}
               certificate={slot}
               onOpenDetails={setActiveCertificate}
             />
-          ))}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            The full certificates index will include issuers, verification links, and skill mapping.
-          </p>
-          <Button href="/certificates" variant="primary">
-            View All Certificates
-          </Button>
-        </div>
-      </div>
+          </div>
+        ))}
+      </EditorialRail>
 
       <CertificateDetailsOverlay
         certificate={activeCertificate}
         onClose={handleCloseOverlay}
       />
-    </AnimatedSection>
+    </>
   );
 }

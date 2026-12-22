@@ -1,31 +1,38 @@
 import { cn } from "@/lib/utils";
 
 interface SectionHeaderProps {
-  label: string;
+  /** Deprecated: kept optional for backward compatibility until inner routes migrate. */
+  label?: string;
   title: string;
   description?: string;
+  action?: React.ReactNode;
   className?: string;
 }
 
 export function SectionHeader({
-  label,
   title,
   description,
+  action,
   className,
 }: SectionHeaderProps) {
   return (
-    <header className={cn("mb-10", className)}>
-      <p className="mb-3 font-mono text-xs uppercase tracking-[0.22em] text-[var(--color-text-muted)]">
-        {`// ${label}`}
-      </p>
-      <h2 className="text-2xl font-semibold text-[var(--color-text-primary)] md:text-3xl lg:text-4xl">
-        {title}
-      </h2>
-      {description ? (
-        <p className="mt-3 max-w-2xl text-sm text-[var(--color-text-secondary)] lg:text-base">
-          {description}
-        </p>
-      ) : null}
+    <header
+      className={cn(
+        "mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        className,
+      )}
+    >
+      <div className="min-w-0">
+        <h2 className="text-[clamp(1.5rem,2.4vw,2.125rem)] font-semibold leading-[1.15] tracking-[-0.025em] text-balance text-[var(--color-text-primary)]">
+          {title}
+        </h2>
+        {description ? (
+          <p className="mt-2.5 max-w-[60ch] text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
     </header>
   );
 }

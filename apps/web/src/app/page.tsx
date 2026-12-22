@@ -28,8 +28,8 @@ export default async function Home() {
     <>
       <HeroSection profile={profile} />
       <ProjectsPreviewSection projects={projects} />
-      <AboutSection profile={profile} />
-      <SkillsSection skills={skills} securityValues={securityValues} />
+      <AboutSection profile={profile} securityValues={securityValues} />
+      <SkillsSection skills={skills} projects={projects} />
       <CertificatesSection certificates={certificates} />
       <ContactSection
         socialLinks={socialLinks}

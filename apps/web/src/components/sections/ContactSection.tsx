@@ -1,8 +1,9 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useState, useEffect } from "react";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import { IconType } from "react-icons";
 import {
-  FiExternalLink,
+  FiArrowUpRight,
   FiGithub,
   FiGlobe,
   FiLinkedin,
@@ -11,13 +12,11 @@ import {
   FiTwitter,
   FiYoutube,
 } from "react-icons/fi";
-import { IconType } from "react-icons";
-import { AnimatedSection } from "@/components/shared/AnimatedSection";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { SOCIAL_LINKS, STATIC_STATS } from "@/lib/constants";
-import sendEmail from "@/lib/resend";
-import { ContactVerificationModal } from "@/components/ui/ContactVerificationModal";
 import { Button } from "@/components/ui/Button";
+import { ContactVerificationModal } from "@/components/ui/ContactVerificationModal";
+import { SOCIAL_LINKS } from "@/lib/constants";
+import sendEmail from "@/lib/resend";
 import type { CmsSocialLink, CmsStaticStats } from "@/types";
 
 const BUILTIN_SOCIAL_ICONS: Record<string, IconType> = {
@@ -57,6 +56,7 @@ type Notification = {
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FIELD_ORDER: Array<keyof ContactFormValues> = ["name", "email", "subject", "message"];
 
 interface ContactSectionProps {
   socialLinks?: CmsSocialLink[];
@@ -67,9 +67,8 @@ interface ContactSectionProps {
 
 export function ContactSection({
   socialLinks,
-  staticStats,
   availabilityText = "available · replies ~24h",
-  focusText = "currently building Assetra",
+  focusText = "system architecture & defensive security",
 }: ContactSectionProps) {
   const [values, setValues] = useState<ContactFormValues>({
     name: "",
@@ -97,9 +96,6 @@ export function ContactSection({
           icon_kind: "builtin",
           icon_ref: l.label.toLowerCase(),
         }));
-
-  const projectsCountLabel = staticStats?.projects_label ?? STATIC_STATS.projects;
-  const yearsCount = staticStats?.years_count ?? STATIC_STATS.years;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -152,8 +148,6 @@ export function ContactSection({
     return nextErrors;
   };
 
-  const isFormValid = Object.keys(validate(values)).length === 0;
-
   useEffect(() => {
     if (notification.type) {
       const timer = setTimeout(() => {
@@ -169,7 +163,12 @@ export function ContactSection({
     const nextErrors = validate(values);
     setErrors(nextErrors);
 
-    if (Object.keys(nextErrors).length > 0) {
+    const firstInvalidField = FIELD_ORDER.find((field) => nextErrors[field]);
+    if (firstInvalidField) {
+      const fieldElement = event.currentTarget.elements.namedItem(firstInvalidField);
+      if (fieldElement instanceof HTMLElement) {
+        fieldElement.focus();
+      }
       return;
     }
 
@@ -210,227 +209,257 @@ export function ContactSection({
   };
 
   return (
-    <AnimatedSection id="contact" className="bg-[var(--color-bg-secondary)]">
-      <div className="container-width grid gap-8 lg:grid-cols-2">
-        <div>
-          <SectionHeader
-            label="contact"
-            title="Establish a reliable connection"
-            description="Secure communications start here. Reach out to discuss system architecture, security audits, or full-stack engineering—wired directly to my inbox."
-          />
+    <section
+      id="contact"
+      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-14 sm:px-8 lg:py-20"
+    >
+      <div className="container-width">
+        <SectionHeader
+          title="Get in touch"
+          description="Reach out about engineering roles, security work, or technical collaboration."
+        />
 
-          {notification.type && (
-            <div
-              className={`mb-4 rounded-xl border px-4 py-3 font-mono text-sm ${
-                notification.type === "success"
-                  ? "border-[var(--color-success)] bg-[rgba(0,229,160,0.08)] text-[var(--color-success)]"
-                  : "border-[var(--color-danger)] bg-[rgba(255,77,106,0.08)] text-[var(--color-danger)]"
-              }`}
-            >
-              {notification.message}
-            </div>
-          )}
-
-          <form
-            className="glass relative space-y-4 rounded-2xl p-6"
-            noValidate
-            onSubmit={handleSubmit}
-          >
-            <div>
-              <label
-                htmlFor="contact-name"
-                className="mb-2 block font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]"
-              >
-                Name
-              </label>
-              <input
-                id="contact-name"
-                name="name"
-                type="text"
-                maxLength={80}
-                required
-                value={values.name}
-                onChange={handleChange}
-                aria-invalid={Boolean(errors.name)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] outline-none transition-colors duration-150 focus:border-[var(--color-border-hover)]"
-                placeholder="Your name"
-              />
-              {errors.name ? (
-                <p className="mt-2 font-mono text-xs text-[var(--color-danger)]">{errors.name}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="contact-email"
-                className="mb-2 block font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]"
-              >
-                Email
-              </label>
-              <input
-                id="contact-email"
-                name="email"
-                type="email"
-                maxLength={120}
-                required
-                value={values.email}
-                onChange={handleChange}
-                aria-invalid={Boolean(errors.email)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] outline-none transition-colors duration-150 focus:border-[var(--color-border-hover)]"
-                placeholder="you@example.com"
-              />
-              {errors.email ? (
-                <p className="mt-2 font-mono text-xs text-[var(--color-danger)]">{errors.email}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="contact-subject"
-                className="mb-2 block font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]"
-              >
-                Subject
-              </label>
-              <input
-                id="contact-subject"
-                name="subject"
-                type="text"
-                maxLength={120}
-                value={values.subject}
-                onChange={handleChange}
-                aria-invalid={Boolean(errors.subject)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] outline-none transition-colors duration-150 focus:border-[var(--color-border-hover)]"
-                placeholder="What can I help with?"
-              />
-              {errors.subject ? (
-                <p className="mt-2 font-mono text-xs text-[var(--color-danger)]">{errors.subject}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="contact-message"
-                className="mb-2 block font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)]"
-              >
-                Message
-              </label>
-              <textarea
-                id="contact-message"
-                name="message"
-                minLength={10}
-                maxLength={2000}
-                required
-                rows={6}
-                value={values.message}
-                onChange={handleChange}
-                aria-invalid={Boolean(errors.message)}
-                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-3 text-sm text-[var(--color-text-primary)] outline-none transition-colors duration-150 focus:border-[var(--color-border-hover)]"
-                placeholder="Tell me about your project, timeline, and goals."
-              />
-              <p className="mt-2 text-right font-mono text-xs text-[var(--color-text-muted)]">
-                {values.message.length} / 2000
-              </p>
-              {errors.message ? (
-                <p className="mt-2 font-mono text-xs text-[var(--color-danger)]">{errors.message}</p>
-              ) : null}
-            </div>
-
-            <div className="pointer-events-none absolute h-0 w-0 opacity-0" aria-hidden="true">
-              <label htmlFor="contact-website">Website</label>
-              <input
-                id="contact-website"
-                name="website"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={values.website}
-                onChange={handleChange}
-              />
-            </div>
-
-            <Button type="submit" variant="primary" disabled={!isFormValid || isSubmitting}>
-              {isSubmitting ? "Sending..." : "Send Message"}
-            </Button>
-          </form>
-        </div>
-
-        <aside className="glass flex h-full flex-col overflow-hidden rounded-2xl">
-          <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-5 py-3.5 sm:px-6">
-            <span className="h-2 w-2 rounded-full bg-[var(--color-text-muted)]" />
-            <span className="h-2 w-2 rounded-full bg-[var(--color-text-muted)]" />
-            <span className="h-2 w-2 rounded-full bg-[var(--color-text-muted)]" />
-          </div>
-
-          <div className="px-5 py-5 font-mono text-sm leading-relaxed text-[var(--color-text-secondary)] sm:px-6">
-            <p className="m-0">
-              <span className="text-[var(--color-success)]">$</span> whoami --contact
-            </p>
-            <p className="m-0 flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-success)]" />
-              <span className="text-[var(--color-text-primary)]">{availabilityText}</span>
-            </p>
-            <p className="m-0">focus: {focusText}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 px-5 pb-5 sm:px-6">
-            <div>
-              <p className="m-0 font-mono text-lg uppercase tracking-[0.08em] text-[var(--color-text-primary)]">
-                {projectsCountLabel}
-              </p>
-              <p className="m-0 text-sm text-[var(--color-text-secondary)]">projects</p>
-            </div>
-            <div>
-              <p className="m-0 font-mono text-lg uppercase tracking-[0.08em] text-[var(--color-text-primary)]">
-                {yearsCount}+
-              </p>
-              <p className="m-0 text-sm text-[var(--color-text-secondary)]">years</p>
-            </div>
-          </div>
-
-          <p className="m-0 border-t border-[var(--color-border)] px-5 pb-2 pt-4 font-mono text-xs uppercase tracking-[0.22em] text-[var(--color-text-muted)] sm:px-6">
-            {"// reach me"}
-          </p>
-
-          <div className="flex flex-1 flex-col">
-            {links.map((link) => {
-              const Icon =
-                BUILTIN_SOCIAL_ICONS[link.icon_ref] ?? BUILTIN_SOCIAL_ICONS[link.label];
-
-              return (
-                <a
-                  key={link.id}
-                  href={link.href}
-                  target={link.href.startsWith("http") ? "_blank" : undefined}
-                  rel={link.href.startsWith("http") ? "noreferrer" : undefined}
-                  className="group flex min-h-[56px] flex-1 items-center gap-4 border-t border-[var(--color-border)] px-5 py-4 transition-colors duration-150 hover:bg-[var(--color-surface-hover)] sm:px-6"
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
+          <div>
+            <div aria-live="polite" className={notification.type ? "mb-4" : "sr-only"}>
+              {notification.type ? (
+                <div
+                  className={`rounded-lg border px-4 py-3 text-sm ${
+                    notification.type === "success"
+                      ? "border-[var(--color-success)] bg-[var(--color-surface)] text-[var(--color-success)]"
+                      : "border-[var(--color-danger)] bg-[var(--color-surface)] text-[var(--color-danger)]"
+                  }`}
                 >
-                  {link.icon_kind === "uploaded" ? (
-                    /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP social icons */
-                    <img
-                      src={link.icon_ref}
-                      alt={link.label}
-                      className="h-5 w-5 shrink-0 object-contain"
-                    />
-                  ) : Icon ? (
-                    <Icon size={20} className="shrink-0 text-[var(--color-text-primary)]" />
-                  ) : null}
-                  <span className="flex-1">
-                    <span className="block font-mono text-sm uppercase tracking-[0.14em] text-[var(--color-text-primary)]">
-                      {link.label}
-                    </span>
-                    <span className="block text-xs text-[var(--color-text-muted)]">
-                      {link.description}
-                    </span>
-                  </span>
-                  <FiExternalLink
-                    size={18}
-                    className="shrink-0 text-[var(--color-text-muted)] transition-colors duration-150 group-hover:text-[var(--color-accent)]"
-                  />
-                </a>
-              );
-            })}
+                  {notification.message}
+                </div>
+              ) : null}
+            </div>
+
+            <form
+              className="relative space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6"
+              noValidate
+              onSubmit={handleSubmit}
+            >
+              <div>
+                <label
+                  htmlFor="contact-name"
+                  className="mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]"
+                >
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={80}
+                  required
+                  value={values.name}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? "contact-name-error" : undefined}
+                  className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  placeholder="Your name…"
+                />
+                {errors.name ? (
+                  <p
+                    id="contact-name-error"
+                    className="mt-1.5 text-xs text-[var(--color-danger)]"
+                  >
+                    {errors.name}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-email"
+                  className="mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]"
+                >
+                  Email
+                </label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  maxLength={120}
+                  required
+                  value={values.email}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "contact-email-error" : undefined}
+                  className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  placeholder="you@example.com"
+                />
+                {errors.email ? (
+                  <p
+                    id="contact-email-error"
+                    className="mt-1.5 text-xs text-[var(--color-danger)]"
+                  >
+                    {errors.email}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-subject"
+                  className="mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]"
+                >
+                  Subject
+                </label>
+                <input
+                  id="contact-subject"
+                  name="subject"
+                  type="text"
+                  autoComplete="off"
+                  maxLength={120}
+                  value={values.subject}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.subject)}
+                  aria-describedby={errors.subject ? "contact-subject-error" : undefined}
+                  className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  placeholder="Project, role, or inquiry…"
+                />
+                {errors.subject ? (
+                  <p
+                    id="contact-subject-error"
+                    className="mt-1.5 text-xs text-[var(--color-danger)]"
+                  >
+                    {errors.subject}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  minLength={10}
+                  maxLength={2000}
+                  required
+                  rows={6}
+                  value={values.message}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? "contact-message-error" : undefined}
+                  className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  placeholder="Tell me about your project, timeline, and goals…"
+                />
+                <div className="mt-1.5 flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    {errors.message ? (
+                      <p
+                        id="contact-message-error"
+                        className="text-xs text-[var(--color-danger)]"
+                      >
+                        {errors.message}
+                      </p>
+                    ) : null}
+                  </div>
+                  <p className="shrink-0 font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+                    {values.message.length} / 2000
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="pointer-events-none absolute h-0 w-0 opacity-0"
+                aria-hidden="true"
+              >
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  id="contact-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={values.website}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <Button type="submit" variant="primary" disabled={isSubmitting}>
+                {isSubmitting ? "Sending…" : "Send Message"}
+              </Button>
+            </form>
           </div>
-        </aside>
+
+          <aside className="min-w-0 lg:pt-1">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success)]"
+                aria-hidden="true"
+              />
+              <span className="text-sm font-medium text-[var(--color-text-primary)]">
+                {availabilityText}
+              </span>
+            </div>
+            {focusText ? (
+              <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                {focusText}
+              </p>
+            ) : null}
+
+            <div className="mt-6 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
+              {links.map((link) => {
+                const Icon =
+                  BUILTIN_SOCIAL_ICONS[link.icon_ref] ?? BUILTIN_SOCIAL_ICONS[link.label];
+                const isExternal = link.href.startsWith("http");
+
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    target={isExternal ? "_blank" : undefined}
+                    rel={isExternal ? "noreferrer" : undefined}
+                    className="group flex min-h-[56px] items-center gap-3.5 py-3.5 transition-colors duration-150 hover:text-[var(--color-accent)]"
+                  >
+                    {link.icon_kind === "uploaded" ? (
+                      /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP social icons */
+                      <img
+                        src={link.icon_ref}
+                        alt=""
+                        width={20}
+                        height={20}
+                        className="h-5 w-5 shrink-0 object-contain"
+                      />
+                    ) : Icon ? (
+                      <Icon
+                        size={20}
+                        aria-hidden="true"
+                        className="shrink-0 text-[var(--color-text-secondary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]"
+                      />
+                    ) : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]">
+                        {link.label}
+                      </span>
+                      {link.description ? (
+                        <span className="block truncate text-xs text-[var(--color-text-muted)]">
+                          {link.description}
+                        </span>
+                      ) : null}
+                    </span>
+                    <FiArrowUpRight
+                      size={16}
+                      aria-hidden="true"
+                      className="shrink-0 text-[var(--color-text-muted)] transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-accent)]"
+                    />
+                  </a>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
       </div>
 
       <ContactVerificationModal
@@ -439,6 +468,6 @@ export function ContactSection({
         onClose={() => setIsVerificationOpen(false)}
         onConfirm={handleVerifiedSend}
       />
-    </AnimatedSection>
+    </section>
   );
 }

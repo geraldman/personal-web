@@ -1,22 +1,21 @@
 interface PageHeaderProps {
-  label: string;
+  label?: string;
   title: string;
-  description: string;
+  description?: string;
 }
 
-export function PageHeader({ label, title, description }: PageHeaderProps) {
+export function PageHeader({ title, description }: PageHeaderProps) {
   return (
-    <header className="section-padding pb-10 pt-[calc(var(--nav-height)+3rem)]">
+    <header className="px-5 pt-10 pb-8 sm:px-8 lg:pt-14 lg:pb-10">
       <div className="container-width">
-        <p className="mb-3 font-mono text-xs uppercase tracking-[0.22em] text-[var(--color-text-muted)]">
-          {`// ${label}`}
-        </p>
-        <h1 className="text-3xl font-semibold text-[var(--color-text-primary)] md:text-4xl lg:text-5xl">
+        <h1 className="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance text-[var(--color-text-primary)]">
           {title}
         </h1>
-        <p className="mt-4 max-w-2xl text-sm text-[var(--color-text-secondary)] lg:text-base">
-          {description}
-        </p>
+        {description ? (
+          <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-[var(--color-text-secondary)] sm:text-base">
+            {description}
+          </p>
+        ) : null}
       </div>
     </header>
   );

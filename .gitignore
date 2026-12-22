@@ -35,3 +35,10 @@ yarn-error.log*
 #graphify
 graphify-out/
 .graphifyignore
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# Local workspace agent skills (installed locally, not committed)
+.agents/
+.claude/skills/
+
