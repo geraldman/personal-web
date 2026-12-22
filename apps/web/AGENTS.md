@@ -50,7 +50,7 @@ a **1-line-swappable deliberate accent** (`--color-accent`):
 
 ## Shell & Navigation
 
-- `Navbar.tsx` is an instant sticky 64px topbar (`border-b border-[var(--color-border)]`) with
+- `Navbar.tsx` is an instant sticky 52px topbar (`border-b border-[var(--color-border)]`) with
   sentence-case 15px links, a 2px active accent underline, accessible mobile drawer, and
   `NavbarProgress.tsx` (2px accent bottom-border route-loading progress bar wrapped in `<Suspense>`).
 - `layout.tsx` provides a skip-to-content link targeting `<main id="main-content">`, valid
@@ -90,6 +90,10 @@ a **1-line-swappable deliberate accent** (`--color-accent`):
 
 ## Standing Rules
 
-- Run npm commands strictly inside `apps/web` (`npm run lint`, `npm test`, `npm run build`).
+- Run npm commands strictly inside `apps/web` (`npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`).
+- **Remote CI only by default:** `.github/workflows/ci.yml` runs unit tests, `tsc --noEmit`,
+  full `eslint`, offline-fallback `next build`, and the Playwright desktop/mobile smoke suite
+  (`e2e/smoke.spec.ts`) with screenshot artifacts on every pushed branch and PR. **Do NOT run local
+  tests, builds, dev/prod servers, or Playwright** unless the user explicitly requests it.
 - Never commit `.env*` or add AI attribution in repo-visible content.
 - Keep `min-h-[44px]` touch targets and visible `:focus-visible` rings on all interactive controls.
