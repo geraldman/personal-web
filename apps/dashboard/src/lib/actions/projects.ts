@@ -5,6 +5,8 @@ import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
 import { buildFeaturedUpdatePlan } from "@/lib/actions/featured-order";
+import { planItemReorder } from "@/lib/reorder";
+import { validateLinkUrl, validateMediaUrl } from "@/lib/url-validation";
 import type {
   ActionResult,
   ProjectCategory,
@@ -33,9 +35,61 @@ export interface ProjectFormInput {
 
 const SLUG_RE = /^[a-z0-9-]+$/;
 
-function cleanNullableUrl(val: string | null | undefined): string | null {
-  const trimmed = val?.trim() ?? "";
-  return trimmed ? trimmed : null;
+interface ValidatedProjectUrls {
+  preview_image: string | null;
+  preview_images: string[];
+  preview_gif: string | null;
+  preview_video: string | null;
+  github_url: string | null;
+  live_url: string | null;
+  writeup_url: string | null;
+  devpost_url: string | null;
+}
+
+function validateProjectUrls(
+  input: ProjectFormInput,
+): { ok: true; data: ValidatedProjectUrls } | { ok: false; error: string } {
+  const previewImage = validateMediaUrl(input.preview_image, "Preview image URL");
+  if (!previewImage.ok) return previewImage;
+
+  const previewGif = validateMediaUrl(input.preview_gif, "Preview GIF URL");
+  if (!previewGif.ok) return previewGif;
+
+  const previewVideo = validateMediaUrl(input.preview_video, "Preview video URL");
+  if (!previewVideo.ok) return previewVideo;
+
+  const previewImages: string[] = [];
+  for (let i = 0; i < input.preview_images.length; i++) {
+    const entry = validateMediaUrl(input.preview_images[i], `Preview image ${i + 1} URL`);
+    if (!entry.ok) return entry;
+    if (entry.value) previewImages.push(entry.value);
+  }
+
+  const githubUrl = validateLinkUrl(input.github_url, "GitHub URL");
+  if (!githubUrl.ok) return githubUrl;
+
+  const liveUrl = validateLinkUrl(input.live_url, "Live URL");
+  if (!liveUrl.ok) return liveUrl;
+
+  const writeupUrl = validateLinkUrl(input.writeup_url, "Writeup URL");
+  if (!writeupUrl.ok) return writeupUrl;
+
+  const devpostUrl = validateLinkUrl(input.devpost_url, "Devpost URL");
+  if (!devpostUrl.ok) return devpostUrl;
+
+  return {
+    ok: true,
+    data: {
+      preview_image: previewImage.value,
+      preview_images: previewImages,
+      preview_gif: previewGif.value,
+      preview_video: previewVideo.value,
+      github_url: githubUrl.value,
+      live_url: liveUrl.value,
+      writeup_url: writeupUrl.value,
+      devpost_url: devpostUrl.value,
+    },
+  };
 }
 
 async function cleanupRemovedProjectAssets(
@@ -73,6 +127,11 @@ export async function createProject(
     return { ok: false, error: "Category is required." };
   }
 
+  const urls = validateProjectUrls(input);
+  if (!urls.ok) {
+    return { ok: false, error: urls.error };
+  }
+
   const { data: created, error } = await supabase
     .from("projects")
     .insert({
@@ -81,16 +140,16 @@ export async function createProject(
       description,
       category,
       status: input.status,
-      preview_image: cleanNullableUrl(input.preview_image),
-      preview_images: input.preview_images.map((u) => u.trim()).filter(Boolean),
-      preview_gif: cleanNullableUrl(input.preview_gif),
-      preview_video: cleanNullableUrl(input.preview_video),
+      preview_image: urls.data.preview_image,
+      preview_images: urls.data.preview_images,
+      preview_gif: urls.data.preview_gif,
+      preview_video: urls.data.preview_video,
       featured: false,
       featured_order: null,
-      github_url: cleanNullableUrl(input.github_url),
-      live_url: cleanNullableUrl(input.live_url),
-      writeup_url: cleanNullableUrl(input.writeup_url),
-      devpost_url: cleanNullableUrl(input.devpost_url),
+      github_url: urls.data.github_url,
+      live_url: urls.data.live_url,
+      writeup_url: urls.data.writeup_url,
+      devpost_url: urls.data.devpost_url,
       sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
       is_published: input.is_published,
     })
@@ -117,11 +176,19 @@ export async function createProject(
       })),
     );
     if (skillErr) {
+      revalidatePath("/projects");
+      revalidatePath("/projects/new");
+      revalidatePath("/skills");
+      revalidatePath("/");
+      if (created.is_published) {
+        await triggerRevalidate(["projects", "skills"]);
+      }
       return { ok: false, error: `Project created, but failed to attach skills: ${skillErr.message}` };
     }
   }
 
   revalidatePath("/projects");
+  revalidatePath("/projects/new");
   revalidatePath("/skills");
   revalidatePath("/");
 
@@ -154,6 +221,11 @@ export async function updateProject(
     return { ok: false, error: "Category is required." };
   }
 
+  const urls = validateProjectUrls(input);
+  if (!urls.ok) {
+    return { ok: false, error: urls.error };
+  }
+
   const { data: existing, error: fetchErr } = await supabase
     .from("projects")
     .select("*")
@@ -164,10 +236,16 @@ export async function updateProject(
     return { ok: false, error: fetchErr?.message ?? "Project not found." };
   }
 
-  const nextPreviewImage = cleanNullableUrl(input.preview_image);
-  const nextPreviewImages = input.preview_images.map((u) => u.trim()).filter(Boolean);
-  const nextPreviewGif = cleanNullableUrl(input.preview_gif);
-  const nextPreviewVideo = cleanNullableUrl(input.preview_video);
+  const {
+    preview_image: nextPreviewImage,
+    preview_images: nextPreviewImages,
+    preview_gif: nextPreviewGif,
+    preview_video: nextPreviewVideo,
+    github_url: nextGithubUrl,
+    live_url: nextLiveUrl,
+    writeup_url: nextWriteupUrl,
+    devpost_url: nextDevpostUrl,
+  } = urls.data;
 
   const { data: updated, error } = await supabase
     .from("projects")
@@ -182,10 +260,10 @@ export async function updateProject(
       preview_video: nextPreviewVideo,
       featured: input.is_published ? existing.featured : false,
       featured_order: input.is_published ? existing.featured_order : null,
-      github_url: cleanNullableUrl(input.github_url),
-      live_url: cleanNullableUrl(input.live_url),
-      writeup_url: cleanNullableUrl(input.writeup_url),
-      devpost_url: cleanNullableUrl(input.devpost_url),
+      github_url: nextGithubUrl,
+      live_url: nextLiveUrl,
+      writeup_url: nextWriteupUrl,
+      devpost_url: nextDevpostUrl,
       sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
       is_published: input.is_published,
     })
@@ -206,6 +284,13 @@ export async function updateProject(
     .eq("project_id", id);
 
   if (delSkillsErr) {
+    revalidatePath("/projects");
+    revalidatePath(`/projects/${id}`);
+    revalidatePath("/skills");
+    revalidatePath("/");
+    if (existing.is_published || updated.is_published) {
+      await triggerRevalidate(["projects", "skills"]);
+    }
     return { ok: false, error: delSkillsErr.message };
   }
 
@@ -219,6 +304,13 @@ export async function updateProject(
       })),
     );
     if (insSkillsErr) {
+      revalidatePath("/projects");
+      revalidatePath(`/projects/${id}`);
+      revalidatePath("/skills");
+      revalidatePath("/");
+      if (existing.is_published || updated.is_published) {
+        await triggerRevalidate(["projects", "skills"]);
+      }
       return { ok: false, error: insSkillsErr.message };
     }
   }
@@ -273,6 +365,7 @@ export async function deleteProject(id: string): Promise<ActionResult> {
   );
 
   revalidatePath("/projects");
+  revalidatePath("/projects/new");
   revalidatePath("/skills");
   revalidatePath("/");
 
@@ -325,28 +418,29 @@ export async function reorderProject(
     return { ok: false, error: error?.message ?? "Failed to load projects." };
   }
 
-  const idx = items.findIndex((p) => p.id === id);
-  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+  const updates = planItemReorder(items, id, direction);
+  if (!updates || updates.length === 0) {
     return { ok: true };
   }
 
-  const current = items[idx];
-  const neighbor = items[swapIdx];
+  const results = await Promise.all(
+    updates.map((u) =>
+      supabase.from("projects").update({ sort_order: u.sort_order }).eq("id", u.id),
+    ),
+  );
 
-  const [r1, r2] = await Promise.all([
-    supabase.from("projects").update({ sort_order: neighbor.sort_order }).eq("id", current.id),
-    supabase.from("projects").update({ sort_order: current.sort_order }).eq("id", neighbor.id),
-  ]);
-
-  if (r1.error || r2.error) {
-    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { ok: false, error: failed.error.message };
   }
+
+  const publishedById = new Map(items.map((p) => [p.id, p.is_published]));
+  const touchedPublished = updates.some((u) => publishedById.get(u.id));
 
   revalidatePath("/projects");
 
   let revalidateWarning: string | undefined;
-  if (current.is_published || neighbor.is_published) {
+  if (touchedPublished) {
     const rev = await triggerRevalidate(["projects", "skills"]);
     if (!rev.ok) revalidateWarning = rev.warning;
   }

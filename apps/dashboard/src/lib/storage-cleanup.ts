@@ -3,7 +3,7 @@ export const PORTFOLIO_MEDIA_BUCKET = "portfolio-media";
 export interface StorageRemovalClient {
   storage: {
     from(bucket: string): {
-      remove(paths: string[]): Promise<unknown>;
+      remove(paths: string[]): Promise<{ error?: unknown }>;
     };
   };
 }
@@ -28,7 +28,13 @@ export function extractBucketObjectPath(
   }
 
   const rest = trimmedUrl.slice(prefix.length).split("?")[0];
-  return rest ? decodeURIComponent(rest) : null;
+  if (!rest) return null;
+
+  try {
+    return decodeURIComponent(rest);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -47,7 +53,10 @@ export async function deleteReplacedStorageAsset(
   if (!objectPath) return;
 
   try {
-    await supabase.storage.from(PORTFOLIO_MEDIA_BUCKET).remove([objectPath]);
+    const { error } = await supabase.storage.from(PORTFOLIO_MEDIA_BUCKET).remove([objectPath]);
+    if (error) {
+      console.warn("deleteReplacedStorageAsset failed:", error);
+    }
   } catch (error) {
     console.warn("deleteReplacedStorageAsset failed:", error);
   }
