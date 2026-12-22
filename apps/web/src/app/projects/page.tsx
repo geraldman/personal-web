@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ProjectsGrid } from "@/components/sections/ProjectsGrid";
 import { getPublishedProjectCategories, getPublishedProjects } from "@/lib/cms";
@@ -13,9 +14,11 @@ export default async function ProjectsPage() {
       <PageHeader
         label="projects"
         title="Projects"
-        description="Web engineering, security tooling, and CTF work, organized by category."
+        description="Web engineering, security tooling, and CTF work, organized by category and core stack."
       />
-      <ProjectsGrid projects={projects} categories={categories} />
+      <Suspense fallback={null}>
+        <ProjectsGrid projects={projects} categories={categories} />
+      </Suspense>
     </>
   );
 }
