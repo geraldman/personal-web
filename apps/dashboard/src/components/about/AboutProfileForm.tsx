@@ -64,6 +64,8 @@ export function AboutProfileForm({ profile }: { profile: SiteProfileRow }) {
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       setSavedMsg("About profile & portrait saved.");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save profile.");
     } finally {
       setSaving(false);
     }

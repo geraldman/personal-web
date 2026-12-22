@@ -23,6 +23,7 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
   const [showAdd, setShowAdd] = useState(false);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [eyebrow, setEyebrow] = useState("");
   const [description, setDescription] = useState("");
   const [layoutType, setLayoutType] = useState<AboutLayoutType>("cards");
@@ -48,6 +49,8 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
       }
       router.push(`/about/sections/${res.data.id}`);
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create section.");
     } finally {
       setBusyId(null);
     }
@@ -67,6 +70,8 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
       }
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
       setBusyId(null);
     }
@@ -112,7 +117,7 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
                 onChange={(e) => {
                   const next = e.target.value;
                   setTitle(next);
-                  if (!slug) {
+                  if (!slugTouched) {
                     setSlug(
                       next
                         .toLowerCase()
@@ -133,9 +138,10 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
                 type="text"
                 required
                 value={slug}
-                onChange={(e) =>
-                  setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                }
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                }}
                 className="min-h-[40px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 font-mono text-xs text-[var(--color-text-primary)]"
               />
             </div>

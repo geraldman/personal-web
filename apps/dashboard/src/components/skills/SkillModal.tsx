@@ -32,6 +32,7 @@ export function SkillModal({
   const isEdit = Boolean(initialSkill);
 
   const [key, setKey] = useState(initialSkill?.key ?? "");
+  const [keyTouched, setKeyTouched] = useState(isEdit);
   const [label, setLabel] = useState(initialSkill?.label ?? "");
   const [iconKind, setIconKind] = useState<SkillIconKind>(
     (initialSkill?.icon_kind as SkillIconKind) ?? "builtin",
@@ -58,7 +59,11 @@ export function SkillModal({
       setIconRef(BUILTIN_SKILL_ICON_NAMES[0] ?? "SiTypescript");
     } else if (nextKind === "badge" && (iconRef.startsWith("/") || iconRef.startsWith("http") || BUILTIN_SKILL_ICONS[iconRef])) {
       setIconRef(label.slice(0, 4).toUpperCase() || "TECH");
-    } else if (nextKind === "uploaded" && BUILTIN_SKILL_ICONS[iconRef]) {
+    } else if (
+      nextKind === "uploaded" &&
+      !iconRef.startsWith("https://") &&
+      !iconRef.startsWith("/")
+    ) {
       setIconRef("");
     }
   }
@@ -69,6 +74,7 @@ export function SkillModal({
     setError(null);
     try {
       const res = await upsertSkill({
+        mode: isEdit ? "edit" : "create",
         key,
         label,
         icon_kind: iconKind,
@@ -86,6 +92,8 @@ export function SkillModal({
 
       onSaved(res.data, res.revalidateWarning);
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save skill.");
     } finally {
       setSaving(false);
     }
@@ -120,9 +128,10 @@ export function SkillModal({
                 required
                 readOnly={isEdit}
                 value={key}
-                onChange={(e) =>
-                  setKey(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                }
+                onChange={(e) => {
+                  setKeyTouched(true);
+                  setKey(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                }}
                 placeholder="e.g. rust"
                 className={INPUT_CLASS}
               />
@@ -139,7 +148,7 @@ export function SkillModal({
                 onChange={(e) => {
                   const next = e.target.value;
                   setLabel(next);
-                  if (!isEdit && !key) {
+                  if (!isEdit && !keyTouched) {
                     setKey(
                       next
                         .toLowerCase()

@@ -6,6 +6,7 @@ import {
   resolveDashboardIconColor,
 } from "@/lib/builtin-icons";
 import type { SkillRow } from "@/lib/cms-types";
+import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { SkillModal } from "@/components/skills/SkillModal";
 
 interface StackPickerProps {
@@ -37,6 +38,7 @@ export function StackPicker({ allSkills, selectedKeys, onChange }: StackPickerPr
   const [skills, setSkills] = useState<SkillRow[]>(allSkills);
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
 
   const skillByKey = new Map(skills.map((s) => [s.key, s]));
   const selectedSet = new Set(selectedKeys);
@@ -65,6 +67,8 @@ export function StackPicker({ allSkills, selectedKeys, onChange }: StackPickerPr
 
   return (
     <div className="space-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+      <RevalidateBanner warning={warning} onDismiss={() => setWarning(null)} />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-text-secondary)]">
@@ -194,7 +198,8 @@ export function StackPicker({ allSkills, selectedKeys, onChange }: StackPickerPr
         open={modalOpen}
         defaultSortOrder={skills.length + 1}
         onClose={() => setModalOpen(false)}
-        onSaved={(newSkill) => {
+        onSaved={(newSkill, w) => {
+          if (w) setWarning(w);
           setSkills((prev) => {
             const exists = prev.some((s) => s.key === newSkill.key);
             return exists

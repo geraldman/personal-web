@@ -28,6 +28,7 @@ export function GalleryUploader({ entitySlug, images, onChange }: GalleryUploade
     setStatus(null);
 
     const nextUrls: string[] = [];
+    let committed = images;
     let totalOrig = 0;
     let totalConv = 0;
 
@@ -74,15 +75,21 @@ export function GalleryUploader({ entitySlug, images, onChange }: GalleryUploade
         }
 
         nextUrls.push(signJson.publicUrl);
+        committed = [...committed, signJson.publicUrl];
+        onChange(committed);
       }
 
-      onChange([...images, ...nextUrls]);
       const savedPct = totalOrig > 0 ? Math.round((1 - totalConv / totalOrig) * 100) : 0;
       setStatus(
         `Added ${nextUrls.length} WebP image${nextUrls.length === 1 ? "" : "s"} (${savedPct >= 0 ? `-${savedPct}%` : `+${Math.abs(savedPct)}%`}).`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gallery upload failed.");
+      const reason = err instanceof Error ? err.message : "Gallery upload failed.";
+      setError(
+        nextUrls.length > 0
+          ? `Added ${nextUrls.length} image${nextUrls.length === 1 ? "" : "s"} before error: ${reason}`
+          : reason,
+      );
     } finally {
       setUploading(false);
     }

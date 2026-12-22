@@ -131,6 +131,8 @@ export function ProjectForm({
         setSavedMsg("Project saved.");
         router.refresh();
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save project.");
     } finally {
       setSaving(false);
     }
@@ -149,6 +151,8 @@ export function ProjectForm({
       }
       router.push("/projects");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete project.");
     } finally {
       setSaving(false);
     }
