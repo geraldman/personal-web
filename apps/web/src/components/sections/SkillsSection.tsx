@@ -43,7 +43,7 @@ const statusDotStyle: Record<ProjectData["status"], string> = {
 };
 
 function SkillCircleIcon({ item }: { item: CmsSkillItem }) {
-  if (item.icon_kind === "uploaded") {
+  if (item.icon_kind === "uploaded" && Boolean(item.icon_ref.trim())) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP brand logos */
       <img

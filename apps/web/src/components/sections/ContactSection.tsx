@@ -423,7 +423,7 @@ export function ContactSection({
                     rel={isExternal ? "noreferrer" : undefined}
                     className="group flex min-h-[56px] items-center gap-3.5 py-3.5 transition-colors duration-150 hover:text-[var(--color-accent)]"
                   >
-                    {link.icon_kind === "uploaded" ? (
+                    {link.icon_kind === "uploaded" && Boolean(link.icon_ref.trim()) ? (
                       /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP social icons */
                       <img
                         src={link.icon_ref}

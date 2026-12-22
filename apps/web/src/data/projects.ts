@@ -2,14 +2,14 @@ import { ProjectData } from "@/types";
 
 export const projects: ProjectData[] = [
   {
-    id: "WHISPXR",
+    id: "whispxr",
     title: "WHISPXR",
     description: `WHISXPR is a security-focused, real-time messaging application built on a modern Next.js and Firebase stack, optimized for serverless deployment on Vercel. By leveraging Cloud Firestore's onSnapshot for streaming and Next.js Server Actions for backend logic, the app maintains a highly responsive, real-time user experience without the need for traditional, long-lived WebSocket servers. 
     
     The platform prioritizes privacy through Public and Private Key cryptography scheme (using Web Crypto API) and IndexedDB for local key management, implementing a unique ephemeral chat model where sessions expire after 10 minutes of inactivity. This expiration triggers a complete reset of the chat environment, rotating session keys to provide robust forward secrecy and ensuring that every conversation remains transient and secure.`,
     category: "security",
     status: "live",
-    stack: ["react", "typescript", "nextjs", "firebase", "vercel", "tailwind"],
+    stack: ["react", "typescript", "nextjs", "firebase", "vercel", "tailwindcss"],
     previewImages: [
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/whispxr/whispxr1.webp",
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/whispxr/whispxr2.webp",
@@ -29,14 +29,14 @@ export const projects: ProjectData[] = [
     Specifically engineered to align with the NIST Cybersecurity Framework (CSF) 2.0, Assetra automates the translation of complex compliance data into intuitive UI visualizations, allowing organizations to govern, identify, and protect their infrastructure against evolving digital threats with actionable, LLM-driven insights.`,
     category: "security",
     status: "in-progress",
-    stack: ["react", "tailwind", "node", "express", "supabase", "nextjs"],
+    stack: ["react", "tailwindcss", "node", "express", "supabase", "nextjs"],
     previewImages: [
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/assetra/assetra1.webp",
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/assetra/assetra2.webp",
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/assetra/assetra3.webp",
     ],
-    previewGif: "/assets/images/threat-hunt-dashboard-preview.gif",
     featured: true,
+    featuredOrder: 1,
     githubUrl: "https://github.com/richObhasaa/CyberRIsk",
   },
   {
@@ -78,6 +78,7 @@ Architecture: A clean separation between a thin Telegram adapter (conversation f
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/panen-pas/panen-pas-web.webp",
     ],
     featured: true,
+    featuredOrder: 2,
     githubUrl: "https://github.com/geraldman/panen-pas",
     liveUrl: "https://panen-pas.vercel.app",
     devpostUrl: "https://devpost.com/software/panen-pas",
@@ -97,7 +98,7 @@ This prototype features a centralized digital dashboard that provides real-time 
 When the system identifies a performance deviation or defect, it triggers an automated response sequence. Using n8n for seamless workflow orchestration, the system instantaneously pushes critical alerts to Telegram or WhatsApp. This ensures that the right personnel receive actionable intelligence the moment an anomaly is detected, bridging the gap between data perception and manual intervention.`,
     category: "web-development",
     status: "archived",
-    stack: ["go", "redis", "vite", "postgres", "googlecloud", "docker", "hivemq", "n8n", "nginx", "react", "tailwind"],
+    stack: ["go", "redis", "vite", "postgresql", "googlecloud", "docker", "hivemq", "n8n", "nginx", "react", "tailwindcss"],
     previewImages: [
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/bebas-qc/bebasqc1.webp",
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/bebas-qc/bebasqc2.webp",
@@ -105,6 +106,7 @@ When the system identifies a performance deviation or defect, it triggers an aut
       "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/projects/bebas-qc/bebasqc4.webp",
     ],
     featured: true,
+    featuredOrder: 3,
     githubUrl: "https://github.com/geraldman/bebas-qc",
     liveUrl: "https://bebasqc.geraldmanurung.site",
   },
@@ -124,7 +126,7 @@ My contribution centered on the auditor and admin consoles, RBAC and delegation 
     category: "web-development",
     status: "in-progress",
     stack: ["go", "nextjs", "react", "typescript", "tailwindcss", "postgresql", "redis", "midtrans", "r2", "docker", "nginx"],
-    featured: true,
+    featured: false,
     githubUrl: "https://github.com/magar-pu/CrowdFlow",
   },
   {
@@ -143,7 +145,7 @@ Two deliberate stack deviations kept the build feasible on a laptop under a one-
     category: "security",
     status: "in-progress",
     stack: ["python", "nextjs", "react", "typescript", "redpanda", "opensearch", "docker", "docker-compose"],
-    featured: true,
+    featured: false,
     githubUrl: "https://github.com/geraldman/project-guardian",
   },
   // {

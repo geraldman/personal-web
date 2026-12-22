@@ -8,7 +8,7 @@ interface TechIconProps {
 
 export function TechIcon({ name, skill }: TechIconProps) {
   if (skill) {
-    if (skill.icon_kind === "uploaded") {
+    if (skill.icon_kind === "uploaded" && Boolean(skill.icon_ref.trim())) {
       return (
         <span
           title={skill.label}

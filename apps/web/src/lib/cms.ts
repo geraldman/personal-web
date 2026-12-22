@@ -9,6 +9,11 @@ import {
 } from "@/data/techItems";
 import { SOCIAL_LINKS } from "@/lib/constants";
 import { resolveWithFallback } from "@/lib/cms-fallback";
+import {
+  sanitizeImageUrl,
+  sanitizeLinkUrl,
+  sanitizeMediaUrl,
+} from "@/lib/cms-url";
 import { techIcons } from "@/lib/techIcons";
 import type {
   CertificateCategory,
@@ -136,19 +141,19 @@ function parseStaticStats(raw: unknown) {
     years_count?: unknown;
     uptime_label?: unknown;
   };
+  const projectsLabel =
+    typeof obj.projects_label === "string" ? obj.projects_label.trim() : "";
+  const uptimeLabel =
+    typeof obj.uptime_label === "string" ? obj.uptime_label.trim() : "";
   return {
     projects_label:
-      typeof obj.projects_label === "string"
-        ? obj.projects_label
-        : FALLBACK_SITE_PROFILE.static_stats.projects_label,
+      projectsLabel || FALLBACK_SITE_PROFILE.static_stats.projects_label,
     years_count:
-      typeof obj.years_count === "number"
+      typeof obj.years_count === "number" && Number.isFinite(obj.years_count)
         ? obj.years_count
         : FALLBACK_SITE_PROFILE.static_stats.years_count,
     uptime_label:
-      typeof obj.uptime_label === "string"
-        ? obj.uptime_label
-        : FALLBACK_SITE_PROFILE.static_stats.uptime_label,
+      uptimeLabel || FALLBACK_SITE_PROFILE.static_stats.uptime_label,
   };
 }
 
@@ -162,7 +167,7 @@ function mapProfileRow(row: Record<string, unknown> | null): CmsSiteProfile {
     hero_status_messages: Array.isArray(row.hero_status_messages)
       ? row.hero_status_messages.map(String)
       : FALLBACK_SITE_PROFILE.hero_status_messages,
-    cv_url: String(row.cv_url ?? FALLBACK_SITE_PROFILE.cv_url),
+    cv_url: sanitizeLinkUrl(row.cv_url) ?? FALLBACK_SITE_PROFILE.cv_url,
     home_about_title: String(
       row.home_about_title ?? FALLBACK_SITE_PROFILE.home_about_title,
     ),
@@ -175,7 +180,8 @@ function mapProfileRow(row: Record<string, unknown> | null): CmsSiteProfile {
     detailed_about_paragraphs: Array.isArray(row.detailed_about_paragraphs)
       ? row.detailed_about_paragraphs.map(String)
       : FALLBACK_SITE_PROFILE.detailed_about_paragraphs,
-    portrait_url: String(row.portrait_url ?? FALLBACK_SITE_PROFILE.portrait_url),
+    portrait_url:
+      sanitizeImageUrl(row.portrait_url) ?? FALLBACK_SITE_PROFILE.portrait_url,
     static_stats: parseStaticStats(row.static_stats),
     security_values: Array.isArray(row.security_values)
       ? row.security_values.map(String)
@@ -233,322 +239,372 @@ async function fetchCategoryRowsWithFallback(
   }
 }
 
-export const getPublishedProjects = unstable_cache(
+const fetchPublishedProjectsCached = unstable_cache(
   async (): Promise<ProjectData[]> => {
-    return resolveWithFallback<ProjectData[]>(async () => {
-      const supabase = getAnonClient();
-      const [
-        { data: projectRows, error: pErr },
-        { data: psRows, error: psErr },
-        { data: skillRows, error: sErr },
-        catRows,
-      ] = await Promise.all([
-        supabase
-          .from("projects")
-          .select("*")
-          .eq("is_published", true)
-          .order("sort_order", { ascending: true })
-          .order("created_at", { ascending: true }),
-        supabase
-          .from("project_skills")
-          .select("project_id, skill_key, sort_order")
-          .order("sort_order", { ascending: true }),
-        supabase.from("skills").select("key, label, icon_kind, icon_ref, color").eq("is_published", true),
-        fetchCategoryRowsWithFallback(supabase, "project_categories", FALLBACK_PROJECT_CATEGORIES),
-      ]);
+    const supabase = getAnonClient();
+    const [
+      { data: projectRows, error: pErr },
+      { data: psRows, error: psErr },
+      { data: skillRows, error: sErr },
+      catRows,
+    ] = await Promise.all([
+      supabase
+        .from("projects")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("project_skills")
+        .select("project_id, skill_key, sort_order")
+        .order("sort_order", { ascending: true }),
+      supabase.from("skills").select("key, label, icon_kind, icon_ref, color").eq("is_published", true),
+      fetchCategoryRowsWithFallback(supabase, "project_categories", FALLBACK_PROJECT_CATEGORIES),
+    ]);
 
-      if (pErr) throw pErr;
-      if (psErr) throw psErr;
-      if (sErr) throw sErr;
+    if (pErr) throw pErr;
+    if (psErr) throw psErr;
+    if (sErr) throw sErr;
 
-      const categoryMap = new Map<string, string>();
-      for (const c of catRows) {
-        categoryMap.set(c.slug, c.label);
-      }
+    const categoryMap = new Map<string, string>();
+    for (const c of catRows) {
+      categoryMap.set(c.slug, c.label);
+    }
 
-      const skillMap = new Map<string, CmsSkillMeta>();
-      for (const s of skillRows ?? []) {
-        skillMap.set(s.key, {
-          key: s.key,
-          label: s.label,
-          icon_kind: s.icon_kind as SkillIconKind,
-          icon_ref: s.icon_ref,
-          color: s.color,
-        });
-      }
-
-      const stackByProject = new Map<string, CmsSkillMeta[]>();
-      for (const ps of psRows ?? []) {
-        const meta = skillMap.get(ps.skill_key);
-        if (!meta) continue;
-        const list = stackByProject.get(ps.project_id) ?? [];
-        list.push(meta);
-        stackByProject.set(ps.project_id, list);
-      }
-
-      return (projectRows ?? []).map((p) => {
-        const resolved = stackByProject.get(p.id) ?? [];
-        return {
-          id: p.id,
-          title: p.title,
-          description: p.description,
-          category: p.category as ProjectCategory,
-          categoryLabel: categoryMap.get(p.category),
-          status: p.status as ProjectStatus,
-          stack: resolved.map((r) => r.key),
-          resolvedStack: resolved,
-          previewImage: p.preview_image ?? undefined,
-          previewImages: Array.isArray(p.preview_images) && p.preview_images.length > 0 ? p.preview_images : undefined,
-          previewGif: p.preview_gif ?? undefined,
-          previewVideo: p.preview_video ?? undefined,
-          featured: Boolean(p.featured),
-          featuredOrder: p.featured_order ?? null,
-          githubUrl: p.github_url ?? undefined,
-          liveUrl: p.live_url ?? undefined,
-          writeupUrl: p.writeup_url ?? undefined,
-          devpostUrl: p.devpost_url ?? undefined,
-        };
+    const skillMap = new Map<string, CmsSkillMeta>();
+    for (const s of skillRows ?? []) {
+      const iconKind = s.icon_kind as SkillIconKind;
+      skillMap.set(s.key, {
+        key: s.key,
+        label: s.label,
+        icon_kind: iconKind,
+        icon_ref: iconKind === "uploaded" ? (sanitizeMediaUrl(s.icon_ref) ?? "") : s.icon_ref,
+        color: s.color,
       });
-    }, fallbackProjects);
+    }
+
+    const stackByProject = new Map<string, CmsSkillMeta[]>();
+    for (const ps of psRows ?? []) {
+      const meta = skillMap.get(ps.skill_key);
+      if (!meta) continue;
+      const list = stackByProject.get(ps.project_id) ?? [];
+      list.push(meta);
+      stackByProject.set(ps.project_id, list);
+    }
+
+    return (projectRows ?? []).map((p) => {
+      const resolved = stackByProject.get(p.id) ?? [];
+      const sanitizedPreviewImages = Array.isArray(p.preview_images)
+        ? p.preview_images
+            .map((img) => sanitizeImageUrl(img))
+            .filter((img): img is string => Boolean(img))
+        : [];
+      return {
+        id: p.id,
+        title: p.title,
+        description: p.description,
+        category: p.category as ProjectCategory,
+        categoryLabel: categoryMap.get(p.category),
+        status: p.status as ProjectStatus,
+        stack: resolved.map((r) => r.key),
+        resolvedStack: resolved,
+        previewImage: sanitizeImageUrl(p.preview_image),
+        previewImages: sanitizedPreviewImages.length > 0 ? sanitizedPreviewImages : undefined,
+        previewGif: sanitizeMediaUrl(p.preview_gif),
+        previewVideo: sanitizeMediaUrl(p.preview_video),
+        featured: Boolean(p.featured),
+        featuredOrder: p.featured_order ?? null,
+        githubUrl: sanitizeLinkUrl(p.github_url),
+        liveUrl: sanitizeLinkUrl(p.live_url),
+        writeupUrl: sanitizeLinkUrl(p.writeup_url),
+        devpostUrl: sanitizeLinkUrl(p.devpost_url),
+      };
+    });
   },
   ["cms-published-projects"],
   { tags: ["projects", "skills"], revalidate: 3600 },
 );
 
-export const getPublishedProjectCategories = unstable_cache(
+export async function getPublishedProjects(): Promise<ProjectData[]> {
+  return resolveWithFallback(fetchPublishedProjectsCached, fallbackProjects);
+}
+
+const fetchPublishedProjectCategoriesCached = unstable_cache(
   async (): Promise<CmsCategory[]> => {
-    return resolveWithFallback<CmsCategory[]>(async () => {
-      const supabase = getAnonClient();
-      return fetchCategoryRows(supabase, "project_categories");
-    }, FALLBACK_PROJECT_CATEGORIES);
+    const supabase = getAnonClient();
+    return fetchCategoryRows(supabase, "project_categories");
   },
   ["cms-published-project-categories"],
   { tags: ["projects"], revalidate: 3600 },
 );
 
-export const getPublishedSkillsAndValues = unstable_cache(
+export async function getPublishedProjectCategories(): Promise<CmsCategory[]> {
+  return resolveWithFallback(
+    fetchPublishedProjectCategoriesCached,
+    FALLBACK_PROJECT_CATEGORIES,
+  );
+}
+
+const fetchPublishedSkillsAndValuesCached = unstable_cache(
   async (): Promise<{ skills: CmsSkillItem[]; securityValues: string[] }> => {
-    return resolveWithFallback<{ skills: CmsSkillItem[]; securityValues: string[] }>(
-      async () => {
-        const supabase = getAnonClient();
-        const [
-          { data: skillRows, error: sErr },
-          { data: psRows, error: psErr },
-          { data: projectRows, error: pErr },
-          { data: profileRow, error: profErr },
-        ] = await Promise.all([
-          supabase
-            .from("skills")
-            .select("*")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true })
-            .order("key", { ascending: true }),
-          supabase.from("project_skills").select("project_id, skill_key"),
-          supabase
-            .from("projects")
-            .select("id, title")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true }),
-          supabase.from("site_profile").select("security_values").eq("id", "main").maybeSingle(),
-        ]);
+    const supabase = getAnonClient();
+    const [
+      { data: skillRows, error: sErr },
+      { data: psRows, error: psErr },
+      { data: projectRows, error: pErr },
+      { data: profileRow, error: profErr },
+    ] = await Promise.all([
+      supabase
+        .from("skills")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("key", { ascending: true }),
+      supabase.from("project_skills").select("project_id, skill_key"),
+      supabase
+        .from("projects")
+        .select("id, title")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase.from("site_profile").select("security_values").eq("id", "main").maybeSingle(),
+    ]);
 
-        if (sErr) throw sErr;
-        if (psErr) throw psErr;
-        if (pErr) throw pErr;
-        if (profErr) throw profErr;
+    if (sErr) throw sErr;
+    if (psErr) throw psErr;
+    if (pErr) throw pErr;
+    if (profErr) throw profErr;
 
-        const projectTitleById = new Map<string, string>();
-        for (const p of projectRows ?? []) {
-          projectTitleById.set(p.id, p.title);
-        }
+    const skillKeysByProject = new Map<string, Set<string>>();
+    for (const ps of psRows ?? []) {
+      let keys = skillKeysByProject.get(ps.project_id);
+      if (!keys) {
+        keys = new Set<string>();
+        skillKeysByProject.set(ps.project_id, keys);
+      }
+      keys.add(ps.skill_key);
+    }
 
-        const projectsBySkill = new Map<string, Array<{ id: string; title: string }>>();
-        for (const ps of psRows ?? []) {
-          const title = projectTitleById.get(ps.project_id);
-          if (!title) continue;
-          const list = projectsBySkill.get(ps.skill_key) ?? [];
-          if (!list.some((item) => item.id === ps.project_id)) {
-            list.push({ id: ps.project_id, title });
-          }
-          projectsBySkill.set(ps.skill_key, list);
-        }
+    const projectsBySkill = new Map<string, Array<{ id: string; title: string }>>();
+    for (const p of projectRows ?? []) {
+      const skillKeys = skillKeysByProject.get(p.id);
+      if (!skillKeys) continue;
+      for (const skillKey of skillKeys) {
+        const list = projectsBySkill.get(skillKey) ?? [];
+        list.push({ id: p.id, title: p.title });
+        projectsBySkill.set(skillKey, list);
+      }
+    }
 
-        const skills: CmsSkillItem[] = (skillRows ?? []).map((s) => ({
-          key: s.key,
-          label: s.label,
-          icon_kind: s.icon_kind as SkillIconKind,
-          icon_ref: s.icon_ref,
-          color: s.color,
-          show_in_marquee: Boolean(s.show_in_marquee),
-          relatedProjects: projectsBySkill.get(s.key) ?? [],
-        }));
+    const skills: CmsSkillItem[] = (skillRows ?? []).map((s) => {
+      const iconKind = s.icon_kind as SkillIconKind;
+      return {
+        key: s.key,
+        label: s.label,
+        icon_kind: iconKind,
+        icon_ref: iconKind === "uploaded" ? (sanitizeMediaUrl(s.icon_ref) ?? "") : s.icon_ref,
+        color: s.color,
+        show_in_marquee: Boolean(s.show_in_marquee),
+        relatedProjects: projectsBySkill.get(s.key) ?? [],
+      };
+    });
 
-        const securityValues = Array.isArray(profileRow?.security_values)
-          ? profileRow.security_values.map(String)
-          : fallbackSecurityValues;
+    const securityValues = Array.isArray(profileRow?.security_values)
+      ? profileRow.security_values.map(String)
+      : fallbackSecurityValues;
 
-        return { skills, securityValues };
-      },
-      { skills: FALLBACK_SKILLS, securityValues: fallbackSecurityValues },
-    );
+    return { skills, securityValues };
   },
   ["cms-published-skills"],
   { tags: ["skills", "projects", "profile"], revalidate: 3600 },
 );
 
-export const getPublishedCertificates = unstable_cache(
+export async function getPublishedSkillsAndValues(): Promise<{
+  skills: CmsSkillItem[];
+  securityValues: string[];
+}> {
+  return resolveWithFallback(fetchPublishedSkillsAndValuesCached, {
+    skills: FALLBACK_SKILLS,
+    securityValues: fallbackSecurityValues,
+  });
+}
+
+const fetchPublishedCertificatesCached = unstable_cache(
   async (): Promise<CertificateData[]> => {
-    return resolveWithFallback<CertificateData[]>(async () => {
-      const supabase = getAnonClient();
-      const [{ data, error }, catRows] = await Promise.all([
-        supabase
-          .from("certificates")
-          .select("*")
-          .eq("is_published", true)
-          .order("sort_order", { ascending: true })
-          .order("created_at", { ascending: true }),
-        fetchCategoryRowsWithFallback(supabase, "certificate_categories", FALLBACK_CERTIFICATE_CATEGORIES),
-      ]);
+    const supabase = getAnonClient();
+    const [{ data, error }, catRows] = await Promise.all([
+      supabase
+        .from("certificates")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      fetchCategoryRowsWithFallback(supabase, "certificate_categories", FALLBACK_CERTIFICATE_CATEGORIES),
+    ]);
 
-      if (error) throw error;
+    if (error) throw error;
 
-      const categoryMap = new Map<string, string>();
-      for (const c of catRows) {
-        categoryMap.set(c.slug, c.label);
-      }
+    const categoryMap = new Map<string, string>();
+    for (const c of catRows) {
+      categoryMap.set(c.slug, c.label);
+    }
 
-      return (data ?? []).map((c) => ({
-        id: c.id,
-        title: c.title,
-        issuer: c.issuer,
-        category: c.category as CertificateCategory,
-        categoryLabel: categoryMap.get(c.category),
-        status: c.status as CertificateStatus,
-        summary: c.summary,
-        date: c.date_label,
-        previewImage: c.preview_image ?? undefined,
-        credentialUrl: c.credential_url ?? undefined,
-      }));
-    }, fallbackCertificates);
+    return (data ?? []).map((c) => ({
+      id: c.id,
+      title: c.title,
+      issuer: c.issuer,
+      category: c.category as CertificateCategory,
+      categoryLabel: categoryMap.get(c.category),
+      status: c.status as CertificateStatus,
+      summary: c.summary,
+      date: c.date_label,
+      previewImage: sanitizeImageUrl(c.preview_image),
+      credentialUrl: sanitizeLinkUrl(c.credential_url),
+    }));
   },
   ["cms-published-certificates"],
   { tags: ["certificates"], revalidate: 3600 },
 );
 
-export const getPublishedCertificateCategories = unstable_cache(
+export async function getPublishedCertificates(): Promise<CertificateData[]> {
+  return resolveWithFallback(fetchPublishedCertificatesCached, fallbackCertificates);
+}
+
+const fetchPublishedCertificateCategoriesCached = unstable_cache(
   async (): Promise<CmsCategory[]> => {
-    return resolveWithFallback<CmsCategory[]>(async () => {
-      const supabase = getAnonClient();
-      return fetchCategoryRows(supabase, "certificate_categories");
-    }, FALLBACK_CERTIFICATE_CATEGORIES);
+    const supabase = getAnonClient();
+    return fetchCategoryRows(supabase, "certificate_categories");
   },
   ["cms-published-certificate-categories"],
   { tags: ["certificates"], revalidate: 3600 },
 );
 
-export const getPublishedAboutData = unstable_cache(
+export async function getPublishedCertificateCategories(): Promise<CmsCategory[]> {
+  return resolveWithFallback(
+    fetchPublishedCertificateCategoriesCached,
+    FALLBACK_CERTIFICATE_CATEGORIES,
+  );
+}
+
+const fetchPublishedAboutDataCached = unstable_cache(
   async (): Promise<{ profile: CmsSiteProfile; sections: CmsAboutSection[] }> => {
-    return resolveWithFallback<{ profile: CmsSiteProfile; sections: CmsAboutSection[] }>(
-      async () => {
-        const supabase = getAnonClient();
-        const [
-          { data: profileRow, error: profErr },
-          { data: sectionRows, error: secErr },
-          { data: itemRows, error: itemErr },
-        ] = await Promise.all([
-          supabase.from("site_profile").select("*").eq("id", "main").maybeSingle(),
-          supabase
-            .from("about_sections")
-            .select("*")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true })
-            .order("created_at", { ascending: true }),
-          supabase
-            .from("about_section_items")
-            .select("*")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true })
-            .order("created_at", { ascending: true }),
-        ]);
+    const supabase = getAnonClient();
+    const [
+      { data: profileRow, error: profErr },
+      { data: sectionRows, error: secErr },
+      { data: itemRows, error: itemErr },
+    ] = await Promise.all([
+      supabase.from("site_profile").select("*").eq("id", "main").maybeSingle(),
+      supabase
+        .from("about_sections")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("about_section_items")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+    ]);
 
-        if (profErr) throw profErr;
-        if (secErr) throw secErr;
-        if (itemErr) throw itemErr;
+    if (profErr) throw profErr;
+    if (secErr) throw secErr;
+    if (itemErr) throw itemErr;
 
-        const itemsBySection = new Map<string, CmsAboutSection["items"]>();
-        for (const item of itemRows ?? []) {
-          const list = itemsBySection.get(item.section_id) ?? [];
-          list.push({
-            id: item.id,
-            title: item.title,
-            subtitle: item.subtitle ?? null,
-            period: item.period ?? null,
-            highlights: Array.isArray(item.highlights) ? item.highlights.map(String) : [],
-            link_url: item.link_url ?? null,
-            link_label: item.link_label ?? null,
-          });
-          itemsBySection.set(item.section_id, list);
-        }
+    const itemsBySection = new Map<string, CmsAboutSection["items"]>();
+    for (const item of itemRows ?? []) {
+      const list = itemsBySection.get(item.section_id) ?? [];
+      list.push({
+        id: item.id,
+        title: item.title,
+        subtitle: item.subtitle ?? null,
+        period: item.period ?? null,
+        highlights: Array.isArray(item.highlights) ? item.highlights.map(String) : [],
+        link_url: sanitizeLinkUrl(item.link_url) ?? null,
+        link_label: item.link_label ?? null,
+      });
+      itemsBySection.set(item.section_id, list);
+    }
 
-        const sections: CmsAboutSection[] = (sectionRows ?? []).map((s) => ({
-          id: s.id,
-          slug: s.slug,
-          eyebrow_label: s.eyebrow_label,
-          title: s.title,
-          description: s.description ?? null,
-          layout_type: s.layout_type as CmsAboutSection["layout_type"],
-          body_markdown: s.body_markdown ?? null,
-          items: itemsBySection.get(s.id) ?? [],
-        }));
+    const sections: CmsAboutSection[] = (sectionRows ?? []).map((s) => ({
+      id: s.id,
+      slug: s.slug,
+      eyebrow_label: s.eyebrow_label,
+      title: s.title,
+      description: s.description ?? null,
+      layout_type: s.layout_type as CmsAboutSection["layout_type"],
+      body_markdown: s.body_markdown ?? null,
+      items: itemsBySection.get(s.id) ?? [],
+    }));
 
-        return {
-          profile: mapProfileRow(profileRow as Record<string, unknown> | null),
-          sections,
-        };
-      },
-      { profile: FALLBACK_SITE_PROFILE, sections: FALLBACK_ABOUT_SECTIONS },
-    );
+    return {
+      profile: mapProfileRow(profileRow as Record<string, unknown> | null),
+      sections,
+    };
   },
   ["cms-published-about"],
   { tags: ["about", "profile"], revalidate: 3600 },
 );
 
-export const getSiteProfileAndLinks = unstable_cache(
+export async function getPublishedAboutData(): Promise<{
+  profile: CmsSiteProfile;
+  sections: CmsAboutSection[];
+}> {
+  return resolveWithFallback(fetchPublishedAboutDataCached, {
+    profile: FALLBACK_SITE_PROFILE,
+    sections: FALLBACK_ABOUT_SECTIONS,
+  });
+}
+
+const fetchSiteProfileAndLinksCached = unstable_cache(
   async (): Promise<{ profile: CmsSiteProfile; socialLinks: CmsSocialLink[] }> => {
-    return resolveWithFallback<{ profile: CmsSiteProfile; socialLinks: CmsSocialLink[] }>(
-      async () => {
-        const supabase = getAnonClient();
-        const [{ data: profileRow, error: profErr }, { data: linkRows, error: linkErr }] =
-          await Promise.all([
-            supabase.from("site_profile").select("*").eq("id", "main").maybeSingle(),
-            supabase
-              .from("social_links")
-              .select("*")
-              .eq("is_published", true)
-              .order("sort_order", { ascending: true })
-              .order("created_at", { ascending: true }),
-          ]);
+    const supabase = getAnonClient();
+    const [{ data: profileRow, error: profErr }, { data: linkRows, error: linkErr }] =
+      await Promise.all([
+        supabase.from("site_profile").select("*").eq("id", "main").maybeSingle(),
+        supabase
+          .from("social_links")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true }),
+      ]);
 
-        if (profErr) throw profErr;
-        if (linkErr) throw linkErr;
+    if (profErr) throw profErr;
+    if (linkErr) throw linkErr;
 
-        const socialLinks: CmsSocialLink[] = (linkRows ?? []).map((l) => ({
-          id: l.id,
-          label: l.label,
-          href: l.href,
-          description: l.description ?? "",
-          icon_kind: l.icon_kind as "builtin" | "uploaded",
-          icon_ref: l.icon_ref,
-        }));
+    const socialLinks: CmsSocialLink[] = [];
+    for (const l of linkRows ?? []) {
+      const href = sanitizeLinkUrl(l.href);
+      if (!href) continue;
+      const iconKind = l.icon_kind as "builtin" | "uploaded";
+      socialLinks.push({
+        id: l.id,
+        label: l.label,
+        href,
+        description: l.description ?? "",
+        icon_kind: iconKind,
+        icon_ref: iconKind === "uploaded" ? (sanitizeMediaUrl(l.icon_ref) ?? "") : l.icon_ref,
+      });
+    }
 
-        return {
-          profile: mapProfileRow(profileRow as Record<string, unknown> | null),
-          socialLinks,
-        };
-      },
-      { profile: FALLBACK_SITE_PROFILE, socialLinks: FALLBACK_SOCIAL_LINKS },
-    );
+    return {
+      profile: mapProfileRow(profileRow as Record<string, unknown> | null),
+      socialLinks,
+    };
   },
   ["cms-site-profile"],
   { tags: ["profile"], revalidate: 3600 },
 );
+
+export async function getSiteProfileAndLinks(): Promise<{
+  profile: CmsSiteProfile;
+  socialLinks: CmsSocialLink[];
+}> {
+  return resolveWithFallback(fetchSiteProfileAndLinksCached, {
+    profile: FALLBACK_SITE_PROFILE,
+    socialLinks: FALLBACK_SOCIAL_LINKS,
+  });
+}

@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { ProjectData } from "@/types";
 import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { TechIcon } from "@/components/ui/TechIcon";
+import { resolveVideoMimeType } from "@/lib/cms-url";
 import { cn } from "@/lib/utils";
 
 interface ProjectCardProps {
@@ -115,7 +116,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
               poster={primaryImage}
               className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
             >
-              <source src={project.previewVideo} type="video/mp4" />
+              <source src={project.previewVideo} type={resolveVideoMimeType(project.previewVideo)} />
             </video>
           ) : null}
         </div>
