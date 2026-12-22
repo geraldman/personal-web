@@ -19,36 +19,50 @@ export function Footer({
     : null;
 
   return (
-    <footer className="border-t border-[var(--color-border)] px-4 py-8 md:px-6">
-      <div className="container-width flex flex-col items-center justify-between gap-6 md:flex-row">
-        <div className="flex flex-col items-center gap-3 md:flex-row">
-          <Image src="/assets/logo.png" alt="Gerald" width={35} height={35} />
+    <footer className="border-t border-[var(--color-border)] px-5 py-8 sm:px-8">
+      <div className="container-width flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <Image
+            src="/assets/logo.png"
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-auto"
+          />
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Copyright {new Date().getFullYear()} Gerald. Made with passion.
+            © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
+            Gerald Manurung
           </p>
         </div>
 
-        <nav className="flex flex-wrap items-center justify-center gap-4">
-          {socialLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              target={link.href.startsWith("http") ? "_blank" : undefined}
-              rel={link.href.startsWith("http") ? "noreferrer" : undefined}
-              className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav
+          aria-label="Social links"
+          className="flex flex-wrap items-center gap-x-5 gap-y-1"
+        >
+          {socialLinks.map((link) => {
+            const isExternal = link.href.startsWith("http");
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
+                className="inline-flex min-h-[44px] items-center text-sm text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           {commitHref && shortSha ? (
             <Link
               href={commitHref}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               aria-label={`View commit ${shortSha}`}
-              className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
             >
-              <FiGitCommit className="h-4 w-4" aria-hidden="true" />
+              <FiGitCommit className="h-3.5 w-3.5" aria-hidden="true" />
               {shortSha}
             </Link>
           ) : null}
