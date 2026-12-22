@@ -26,7 +26,8 @@ export function CertificatesSection({
     <>
       <EditorialRail
         id="certificates"
-        title="Certifications"
+        title="Selected"
+        accentWord="certifications"
         description="Verified credentials across engineering, cloud, and cybersecurity tracks."
         viewAllHref="/certificates"
         viewAllLabel="All certificates"

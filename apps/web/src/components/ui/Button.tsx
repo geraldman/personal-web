@@ -36,9 +36,9 @@ function ButtonLabel({ children }: { children: React.ReactNode }) {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--color-accent)] text-[var(--color-accent-ink)] hover:bg-[var(--color-accent-hover)]",
+    "bg-[var(--color-text-primary)] text-[#000000] hover:bg-white",
   outlined:
-    "border border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface)]",
+    "border border-[var(--color-border-hover)] bg-white/[0.04] text-[var(--color-text-primary)] backdrop-blur-md hover:border-white/30 hover:bg-white/[0.08]",
   ghost:
     "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
 };
@@ -61,7 +61,7 @@ export function Button({
   disabled,
 }: ButtonProps) {
   const classes = cn(
-    "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full font-medium transition-[background-color,border-color,color,transform] duration-150 disabled:pointer-events-none disabled:opacity-50",
     variantStyles[variant],
     sizeStyles[size],
     className,

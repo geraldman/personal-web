@@ -47,7 +47,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <>
-      <header className="px-5 pt-8 pb-8 sm:px-8 lg:pt-12 lg:pb-10">
+      <header className="bg-[var(--color-bg)] px-5 pt-8 pb-8 sm:px-8 lg:pt-14 lg:pb-10">
         <div className="container-width">
           <Link
             href="/blog"
@@ -68,15 +68,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             Back to blog
           </Link>
 
-          <h1 className="max-w-[26ch] text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance text-[var(--color-text-primary)]">
+          <h1 className="font-display max-w-[22ch] text-[clamp(2.4rem,4.8vw,4rem)] font-normal leading-[1.03] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]">
             {post.title}
           </h1>
-          <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-[var(--color-text-secondary)] sm:text-base">
+          <p className="mt-4 max-w-[60ch] text-[15px] leading-[1.65] text-[var(--color-text-secondary)] sm:text-[17px]">
             {post.excerpt}
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--color-border)] pb-6">
-            <span className="inline-flex items-center rounded-full border border-[var(--color-border)] px-2.5 py-0.5 text-xs text-[var(--color-text-secondary)]">
+          <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--color-border)] pb-6">
+            <span className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-0.5 text-xs text-[var(--color-text-secondary)]">
               {categoryLabels[post.category] ?? post.category}
             </span>
             <span className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
@@ -96,7 +96,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 {post.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-[var(--color-border)] px-2.5 py-0.5 text-xs text-[var(--color-text-muted)]"
+                    className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-2.5 py-0.5 text-xs text-[var(--color-text-muted)]"
                   >
                     {tag}
                   </span>
@@ -107,12 +107,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </div>
       </header>
 
-      <section className="px-5 pb-16 sm:px-8 lg:pb-20">
+      <section className="bg-[var(--color-bg)] px-5 pb-16 sm:px-8 lg:pb-24">
         <div className="container-width">
           <div
             className={cn(
               "grid grid-cols-[minmax(0,1fr)] gap-10 lg:gap-12",
-              hasToc && "lg:grid-cols-[minmax(0,1fr)_220px]",
+              hasToc && "lg:grid-cols-[minmax(0,1fr)_240px]",
             )}
           >
             <article className="min-w-0 max-w-[68ch] space-y-5 break-words">
@@ -121,19 +121,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
             {hasToc ? (
               <aside className="hidden self-start lg:sticky lg:top-[calc(var(--nav-height)+2rem)] lg:block">
-                <div className="border-l border-[var(--color-border)] pl-5">
+                <div className="apple-surface rounded-2xl p-5">
                   <p className="text-xs font-medium text-[var(--color-text-primary)]">
                     On this page
                   </p>
                   <nav
                     aria-label="On this page"
-                    className="mt-3 flex flex-col gap-1"
+                    className="mt-3 flex flex-col gap-0.5"
                   >
                     {post.toc?.map((item) => (
                       <a
                         key={item.id}
                         href={`#${item.id}`}
-                        className="py-1.5 text-sm leading-snug text-[var(--color-text-muted)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+                        className="flex min-h-[36px] items-center py-1 text-sm leading-snug text-[var(--color-text-muted)] transition-colors duration-150 hover:text-[var(--color-accent)]"
                       >
                         {item.label}
                       </a>

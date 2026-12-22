@@ -5,7 +5,7 @@ const baseComponents: MDXComponents = {
   h1: ({ className, ...props }) => (
     <h1
       className={cn(
-        "scroll-mt-[calc(var(--nav-height)+2rem)] pt-4 text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]",
+        "font-display scroll-mt-[calc(var(--nav-height)+2rem)] pt-5 text-[clamp(2rem,3.4vw,2.6rem)] font-normal leading-[1.08] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]",
         className,
       )}
       {...props}
@@ -14,7 +14,7 @@ const baseComponents: MDXComponents = {
   h2: ({ className, ...props }) => (
     <h2
       className={cn(
-        "scroll-mt-[calc(var(--nav-height)+2rem)] pt-4 text-[clamp(1.375rem,2.2vw,1.75rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]",
+        "font-display scroll-mt-[calc(var(--nav-height)+2rem)] pt-5 text-[clamp(1.6rem,2.6vw,2.1rem)] font-normal leading-[1.12] tracking-[-0.015em] text-balance text-[var(--color-text-primary)]",
         className,
       )}
       {...props}
@@ -108,7 +108,7 @@ const baseComponents: MDXComponents = {
   pre: ({ className, ...props }) => (
     <pre
       className={cn(
-        "overlay-scrollbar max-w-full overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[13px] leading-relaxed text-[var(--color-text-secondary)] [&_code]:break-normal [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit",
+        "overlay-scrollbar apple-surface max-w-full overflow-x-auto rounded-2xl p-4 text-[13px] leading-relaxed text-[var(--color-text-secondary)] sm:p-5 [&_code]:break-normal [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit",
         className,
       )}
       {...props}
@@ -117,17 +117,17 @@ const baseComponents: MDXComponents = {
   code: ({ className, ...props }) => (
     <code
       className={cn(
-        "break-words rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[0.875em] text-[var(--color-text-primary)]",
+        "break-words rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[0.875em] text-[var(--color-text-primary)]",
         className,
       )}
       {...props}
     />
   ),
   table: ({ className, ...props }) => (
-    <div className="overlay-scrollbar max-w-full overflow-x-auto">
+    <div className="overlay-scrollbar apple-surface max-w-full overflow-x-auto rounded-2xl">
       <table
         className={cn(
-          "w-full border-collapse text-left text-sm text-[var(--color-text-secondary)]",
+          "w-full border-collapse text-left text-sm text-[var(--color-text-secondary)] [&_td]:border-t [&_td]:border-[var(--color-border)] [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-3 [&_th]:font-medium [&_th]:text-[var(--color-text-primary)]",
           className,
         )}
         {...props}

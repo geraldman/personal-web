@@ -190,10 +190,10 @@ export function StackFilterDropdown({
           onClick={() => (open ? setOpen(false) : openMenu())}
           onKeyDown={handleTriggerKeyDown}
           className={cn(
-            "inline-flex min-h-[44px] min-w-[196px] items-center justify-between gap-3 rounded-lg border px-3.5 text-sm transition-[border-color,background-color,color] duration-150",
+            "apple-glass inline-flex min-h-[44px] min-w-[196px] items-center justify-between gap-3 rounded-full border px-4 text-sm transition-[border-color,background-color,color] duration-150",
             selectedOption || open
-              ? "border-[var(--color-accent-border)] bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]"
-              : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)]",
+              ? "border-[var(--color-accent-border)] text-[var(--color-text-primary)]"
+              : "border-[var(--color-border)] text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)]",
           )}
         >
           <span className="flex min-w-0 items-center gap-2.5">
@@ -234,7 +234,7 @@ export function StackFilterDropdown({
         <div
           role="listbox"
           aria-label="Filter projects by technology"
-          className="modal-panel-in overlay-scrollbar absolute right-0 top-[calc(100%+6px)] z-40 max-h-72 w-64 overflow-y-auto rounded-xl border border-[var(--color-border-hover)] bg-[var(--color-surface)] p-1.5 shadow-[0_16px_44px_rgba(0,0,0,0.65)]"
+          className="modal-panel-in overlay-scrollbar apple-glass absolute left-0 top-[calc(100%+8px)] z-40 max-h-72 w-64 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/15 p-1.5 shadow-[inset_0_1px_0_0_var(--color-specular-top),0_20px_48px_rgba(0,0,0,0.75)] sm:left-auto sm:right-0"
         >
           <button
             ref={(el) => {
@@ -247,10 +247,10 @@ export function StackFilterDropdown({
             onClick={() => handleSelect("")}
             onKeyDown={(e) => handleOptionKeyDown(e, 0)}
             className={cn(
-              "flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-150",
+              "flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-sm transition-colors duration-150",
               !value
                 ? "bg-[var(--color-accent-dim)] font-medium text-[var(--color-accent)]"
-                : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]",
+                : "text-[var(--color-text-secondary)] hover:bg-white/[0.06] hover:text-[var(--color-text-primary)]",
             )}
           >
             <FiLayers
@@ -289,10 +289,10 @@ export function StackFilterDropdown({
                 onClick={() => handleSelect(option.key)}
                 onKeyDown={(e) => handleOptionKeyDown(e, itemIndex)}
                 className={cn(
-                  "flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-150",
+                  "flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-sm transition-colors duration-150",
                   isSelected
                     ? "bg-[var(--color-accent-dim)] font-medium text-[var(--color-accent)]"
-                    : "text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]",
+                    : "text-[var(--color-text-primary)] hover:bg-white/[0.06]",
                 )}
               >
                 <StackOptionLogo option={option} />

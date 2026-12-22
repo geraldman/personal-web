@@ -31,11 +31,11 @@ export function ProjectsPreviewSection({
     <>
       <EditorialRail
         id="projects"
-        title="Selected builds"
+        title="Selected"
+        accentWord="builds"
         description="Production web systems, security tooling, and applied engineering work."
         viewAllHref="/projects"
         viewAllLabel="All projects"
-        className="bg-[var(--color-bg-secondary)]"
       >
         {railProjects.map((project, index) => (
           <div key={project.id} className="w-[84%] shrink-0 snap-start sm:w-[54%] lg:w-[41%]">

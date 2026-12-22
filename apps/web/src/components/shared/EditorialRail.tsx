@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { RevealFade } from "@/components/motion/Reveal";
 import { cn } from "@/lib/utils";
 
 interface EditorialRailProps {
   id?: string;
   title: string;
+  accentWord?: string;
   description?: string;
   viewAllHref?: string;
   viewAllLabel?: string;
@@ -20,6 +22,7 @@ interface EditorialRailProps {
 export function EditorialRail({
   id,
   title,
+  accentWord,
   description,
   viewAllHref,
   viewAllLabel = "View all",
@@ -27,6 +30,7 @@ export function EditorialRail({
   className,
   children,
 }: EditorialRailProps) {
+  const fullLabel = accentWord ? `${title} ${accentWord}` : title;
   const trackRef = useRef<HTMLDivElement | null>(null);
   const targetLeftRef = useRef<number | null>(null);
   const resetTargetTimerRef = useRef<number | null>(null);
@@ -135,16 +139,16 @@ export function EditorialRail({
 
       {hasOverflow ? (
         <div
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-2"
           role="group"
-          aria-label={`${title} navigation`}
+          aria-label={`${fullLabel} navigation`}
         >
           <button
             type="button"
             onClick={() => scrollByDirection(-1)}
             disabled={!canScrollPrev}
-            aria-label={`Scroll ${title} left`}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] transition-[border-color,background-color,color] duration-150 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-35"
+            aria-label={`Scroll ${fullLabel} left`}
+            className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-[var(--color-text-primary)] backdrop-blur-md transition-[border-color,background-color,color] duration-150 hover:border-white/22 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <FiChevronLeft size={18} aria-hidden="true" />
           </button>
@@ -152,8 +156,8 @@ export function EditorialRail({
             type="button"
             onClick={() => scrollByDirection(1)}
             disabled={!canScrollNext}
-            aria-label={`Scroll ${title} right`}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] transition-[border-color,background-color,color] duration-150 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-35"
+            aria-label={`Scroll ${fullLabel} right`}
+            className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-[var(--color-text-primary)] backdrop-blur-md transition-[border-color,background-color,color] duration-150 hover:border-white/22 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <FiChevronRight size={18} aria-hidden="true" />
           </button>
@@ -171,17 +175,24 @@ export function EditorialRail({
       )}
     >
       <div className="container-width">
-        <SectionHeader title={title} description={description} action={controls} />
+        <SectionHeader
+          title={title}
+          accentWord={accentWord}
+          description={description}
+          action={controls}
+        />
 
-        <div
-          ref={trackRef}
-          tabIndex={0}
-          role="region"
-          aria-label={ariaLabel ?? title}
-          className="rail-scroll flex snap-x snap-proximity gap-5 overflow-x-auto overscroll-x-contain pb-2"
-        >
-          {children}
-        </div>
+        <RevealFade y={16}>
+          <div
+            ref={trackRef}
+            tabIndex={0}
+            role="region"
+            aria-label={ariaLabel ?? fullLabel}
+            className="rail-scroll flex snap-x snap-proximity gap-5 overflow-x-auto overscroll-x-contain pb-2"
+          >
+            {children}
+          </div>
+        </RevealFade>
       </div>
     </section>
   );

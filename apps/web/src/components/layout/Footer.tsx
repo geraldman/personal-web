@@ -19,7 +19,7 @@ export function Footer({
     : null;
 
   return (
-    <footer className="border-t border-[var(--color-border)] px-5 py-8 sm:px-8">
+    <footer className="border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-8 sm:px-8">
       <div className="container-width flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <Image
@@ -29,7 +29,7 @@ export function Footer({
             height={28}
             className="h-7 w-auto"
           />
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-[var(--color-text-muted)]">
             © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
             Gerald Manurung
           </p>
@@ -60,7 +60,7 @@ export function Footer({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`View commit ${shortSha}`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--color-text-muted)] transition-colors duration-150 hover:text-[var(--color-accent)]"
             >
               <FiGitCommit className="h-3.5 w-3.5" aria-hidden="true" />
               {shortSha}

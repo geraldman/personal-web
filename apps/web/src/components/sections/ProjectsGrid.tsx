@@ -1,5 +1,6 @@
 "use client";
 
+import { m } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { FiX } from "react-icons/fi";
@@ -13,6 +14,7 @@ import { projects as fallbackProjects } from "@/data/projects";
 import { useOverlayHistory } from "@/hooks/useOverlayHistory";
 import { buildCategoryFilterPills } from "@/lib/category-utils";
 import { CATEGORY_LABELS } from "@/lib/constants";
+import { APPLE_SPRING } from "@/lib/motion";
 import { techIcons } from "@/lib/techIcons";
 import { cn } from "@/lib/utils";
 import { CmsCategory, ProjectCategory, ProjectData } from "@/types";
@@ -145,12 +147,12 @@ export function ProjectsGrid({
   return (
     <section className="px-5 pb-16 sm:px-8 lg:pb-20">
       <div className="container-width">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="rail-scroll overflow-x-auto pb-1 sm:pb-0">
+        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <m.div layoutScroll className="rail-scroll overflow-x-auto pb-1 sm:pb-0">
             <div
               role="group"
               aria-label="Filter projects by category"
-              className="flex min-w-max items-center gap-2"
+              className="inline-flex min-w-max items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-1"
             >
               {categoryFilters.map(({ slug, label }) => {
                 const active = activeFilter === slug;
@@ -162,18 +164,26 @@ export function ProjectsGrid({
                     aria-pressed={active}
                     onClick={() => setActiveFilter(slug)}
                     className={cn(
-                      "inline-flex min-h-[44px] items-center rounded-lg border px-3.5 text-sm font-medium transition-[border-color,background-color,color] duration-150",
+                      "relative inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
                       active
-                        ? "border-[var(--color-accent-border)] bg-[var(--color-accent-dim)] text-[var(--color-accent)]"
-                        : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]",
+                        ? "text-[var(--color-text-primary)]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
                     )}
                   >
-                    {label}
+                    {active ? (
+                      <m.span
+                        layoutId="projects-category-pill"
+                        transition={APPLE_SPRING}
+                        aria-hidden="true"
+                        className="apple-specular-top absolute inset-0 rounded-full border border-[var(--color-border-hover)] bg-[var(--color-surface-elevated)]"
+                      />
+                    ) : null}
+                    <span className="relative z-10 whitespace-nowrap">{label}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </m.div>
 
           {stackOptions.length > 0 ? (
             <StackFilterDropdown
@@ -194,7 +204,7 @@ export function ProjectsGrid({
               type="button"
               onClick={() => updateTechFilter("")}
               aria-label={`Clear ${activeTechLabel} stack filter`}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-dim)] px-3 text-xs font-medium text-[var(--color-accent)] transition-colors duration-150 hover:bg-[var(--color-surface-hover)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-dim)] px-3.5 text-xs font-medium text-[var(--color-accent)] transition-colors duration-150 hover:bg-[var(--color-surface-hover)] sm:min-h-[36px]"
             >
               <span>{activeTechLabel}</span>
               <FiX size={14} aria-hidden="true" />
@@ -218,7 +228,7 @@ export function ProjectsGrid({
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-10 text-center">
+          <div className="apple-surface rounded-3xl px-6 py-12 text-center">
             <p className="text-sm text-[var(--color-text-secondary)]">
               No projects match this filter combination.
             </p>
@@ -228,7 +238,7 @@ export function ProjectsGrid({
                 setActiveFilter("all");
                 updateTechFilter("");
               }}
-              className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--color-border)] px-4 text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:border-[var(--color-border-hover)] hover:text-[var(--color-accent)]"
+              className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[var(--color-border-hover)] bg-white/[0.04] px-5 text-sm font-medium text-[var(--color-text-primary)] transition-[background-color,border-color] duration-150 hover:bg-white/[0.08]"
             >
               Reset filters
             </button>

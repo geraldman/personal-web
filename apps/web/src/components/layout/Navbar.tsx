@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { FiMenu, FiX } from "react-icons/fi";
+import { m } from "motion/react";
+import { FiArrowUpRight, FiMenu, FiX } from "react-icons/fi";
 import { NavbarProgress } from "@/components/layout/NavbarProgress";
 import { NAV_LINKS } from "@/lib/constants";
+import { APPLE_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 function isActivePath(pathname: string, href: string) {
@@ -47,12 +49,15 @@ export function Navbar() {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-50 h-[var(--nav-height)] border-b border-[var(--color-border)] bg-[var(--color-bg)]/95">
-      <div className="container-width flex h-full items-center justify-between px-5 sm:px-8">
+    <m.header
+      layoutRoot
+      className="apple-glass sticky top-0 z-50 h-[var(--nav-height)] border-b border-[var(--color-border)]"
+    >
+      <div className="container-width flex h-full items-center justify-between px-5 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
           aria-label="Gerald Manurung — Home"
-          className="inline-flex min-h-[44px] items-center rounded-sm transition-opacity duration-150 hover:opacity-80"
+          className="inline-flex min-h-[44px] items-center rounded-sm transition-opacity duration-150 hover:opacity-80 md:justify-self-start"
         >
           <Image
             src="/assets/logo.png"
@@ -64,7 +69,10 @@ export function Navbar() {
           />
         </Link>
 
-        <nav aria-label="Primary" className="hidden h-full items-center gap-1 md:flex">
+        <nav
+          aria-label="Primary"
+          className="hidden h-full items-center gap-1 md:flex md:justify-self-center"
+        >
           {NAV_LINKS.map((link) => {
             const active = isActivePath(pathname, link.href);
 
@@ -74,7 +82,7 @@ export function Navbar() {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex h-full items-center px-3 text-[15px] font-normal transition-colors duration-150",
+                  "relative inline-flex h-full items-center px-3 text-sm font-normal transition-colors duration-150",
                   active
                     ? "font-medium text-[var(--color-text-primary)]"
                     : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
@@ -82,9 +90,11 @@ export function Navbar() {
               >
                 {link.label}
                 {active ? (
-                  <span
+                  <m.span
+                    layoutId="nav-active-indicator"
                     data-nav-active-line
                     aria-hidden="true"
+                    transition={APPLE_SPRING}
                     className="absolute inset-x-3 -bottom-px z-10 h-[2px] bg-[var(--color-accent)]"
                   />
                 ) : null}
@@ -92,6 +102,14 @@ export function Navbar() {
             );
           })}
         </nav>
+
+        <Link
+          href="/#contact"
+          className="hidden h-8 items-center gap-1 rounded-full bg-[var(--color-text-primary)] px-3.5 text-xs font-medium text-[#000000] transition-[background-color,transform] duration-150 hover:bg-white md:inline-flex md:justify-self-end"
+        >
+          Get in touch
+          <FiArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
 
         <button
           ref={toggleButtonRef}
@@ -102,7 +120,7 @@ export function Navbar() {
           aria-label={
             mobileOpen ? "Close navigation menu" : "Open navigation menu"
           }
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-surface)] md:hidden"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-white/[0.06] md:hidden"
         >
           {mobileOpen ? (
             <FiX className="h-5 w-5" aria-hidden="true" />
@@ -116,7 +134,7 @@ export function Navbar() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="absolute inset-x-0 top-[calc(100%+1px)] border-b border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-3 md:hidden"
+          className="apple-glass absolute inset-x-0 top-[calc(100%+1px)] border-b border-[var(--color-border)] px-5 py-3 md:hidden"
         >
           <div className="flex flex-col gap-1">
             {NAV_LINKS.map((link) => {
@@ -129,10 +147,10 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "relative flex min-h-[44px] items-center rounded-lg px-3 text-[15px] font-normal transition-colors duration-150",
+                    "relative flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-normal transition-colors duration-150",
                     active
-                      ? "bg-[var(--color-surface)] font-medium text-[var(--color-text-primary)]"
-                      : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]",
+                      ? "bg-white/[0.06] font-medium text-[var(--color-text-primary)]"
+                      : "text-[var(--color-text-secondary)] hover:bg-white/[0.04] hover:text-[var(--color-text-primary)]",
                   )}
                 >
                   {active ? (
@@ -145,10 +163,18 @@ export function Navbar() {
                 </Link>
               );
             })}
+            <Link
+              href="/#contact"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[var(--color-text-primary)] px-4 text-sm font-medium text-[#000000] transition-colors duration-150 hover:bg-white"
+            >
+              Get in touch
+              <FiArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </nav>
       ) : null}
       <NavbarProgress />
-    </header>
+    </m.header>
   );
 }

@@ -62,11 +62,14 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
   };
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] transition-[border-color,background-color] duration-150 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl apple-surface transition-[border-color,background-color] duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]">
       <button
         type="button"
         onClick={handleOpenDetails}
-        className="flex flex-1 flex-col text-left"
+        className={cn(
+          "flex flex-1 flex-col text-left focus-visible:outline-offset-[-2px]",
+          hasLinks ? "rounded-t-3xl" : "rounded-3xl",
+        )}
         aria-label={`View details for ${project.title}`}
       >
         <div
@@ -76,56 +79,63 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
           onFocus={handlePreviewStart}
           onBlur={handlePreviewStop}
         >
-          {primaryImage ? (
-            <ImageWithSkeleton
-              src={primaryImage}
-              alt={`${project.title} preview`}
-              fill
-              loading={eagerImage ? "eager" : "lazy"}
-              sizes="(min-width: 1024px) 41vw, (min-width: 640px) 54vw, 84vw"
-              className={cn(
-                "object-cover object-center transition-opacity duration-300",
-                hasHoverMedia && "group-hover:opacity-0 group-focus-within:opacity-0",
-              )}
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center font-mono text-xs text-[var(--color-text-muted)]">
-              Preview unavailable
-            </div>
-          )}
+          <div className="relative h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:group-hover:scale-[1.03]">
+            {primaryImage ? (
+              <ImageWithSkeleton
+                src={primaryImage}
+                alt={`${project.title} preview`}
+                fill
+                loading={eagerImage ? "eager" : "lazy"}
+                sizes="(min-width: 1024px) 41vw, (min-width: 640px) 54vw, 84vw"
+                className={cn(
+                  "object-cover object-center",
+                  hasHoverMedia &&
+                    "motion-safe:group-hover:opacity-0 motion-safe:group-focus-within:opacity-0",
+                )}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center font-mono text-xs text-[var(--color-text-muted)]">
+                Preview unavailable
+              </div>
+            )}
 
-          {project.previewGif && !project.previewVideo ? (
-            <Image
-              src={project.previewGif}
-              alt={`${project.title} animated preview`}
-              fill
-              sizes="(min-width: 1024px) 41vw, (min-width: 640px) 54vw, 84vw"
-              unoptimized
-              className="pointer-events-none object-cover object-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
-            />
-          ) : null}
+            {project.previewGif && !project.previewVideo ? (
+              <Image
+                src={project.previewGif}
+                alt={`${project.title} animated preview`}
+                fill
+                sizes="(min-width: 1024px) 41vw, (min-width: 640px) 54vw, 84vw"
+                unoptimized
+                className="pointer-events-none object-cover object-center opacity-0 transition-opacity duration-300 motion-safe:group-hover:opacity-100 motion-safe:group-focus-within:opacity-100"
+              />
+            ) : null}
 
-          {project.previewVideo ? (
-            <video
-              ref={videoRef}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              poster={primaryImage}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
-            >
-              <source src={project.previewVideo} type="video/mp4" />
-            </video>
-          ) : null}
+            {project.previewVideo ? (
+              <video
+                ref={videoRef}
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster={primaryImage}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 motion-safe:group-hover:opacity-100 motion-safe:group-focus-within:opacity-100"
+              >
+                <source src={project.previewVideo} type="video/mp4" />
+              </video>
+            ) : null}
+          </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-[var(--color-specular-top)]"
+          />
         </div>
 
-        <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-1 flex-col p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-lg font-medium leading-snug text-[var(--color-text-primary)]">
+            <h3 className="text-lg font-medium leading-snug tracking-[-0.02em] text-[var(--color-text-primary)]">
               {project.title}
             </h3>
-            <span className="inline-flex shrink-0 items-center gap-1.5 pt-1 font-mono text-xs text-[var(--color-text-muted)]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 pt-1 font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
               <span
                 aria-hidden="true"
                 className={cn("h-1.5 w-1.5 rounded-full", statusDotStyle[project.status])}
@@ -156,13 +166,13 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
       </button>
 
       {hasLinks ? (
-        <div className="flex flex-wrap items-center gap-4 border-t border-[var(--color-border)] px-4 py-3 text-sm sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--color-border)] px-5 py-0.5 text-sm sm:px-6">
           {project.githubUrl ? (
             <Link
               href={project.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-[44px] items-center text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
             >
               GitHub
             </Link>
@@ -172,7 +182,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
               href={project.liveUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-[44px] items-center text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
             >
               Live
             </Link>
@@ -180,7 +190,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
           {project.writeupUrl ? (
             <Link
               href={project.writeupUrl}
-              className="text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-[44px] items-center text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
             >
               Writeup
             </Link>
@@ -190,7 +200,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
               href={project.devpostUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-[44px] items-center text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-accent)]"
             >
               Devpost
             </Link>

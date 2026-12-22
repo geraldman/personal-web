@@ -12,6 +12,7 @@ import {
   FiTwitter,
   FiYoutube,
 } from "react-icons/fi";
+import { RevealFade } from "@/components/motion/Reveal";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { Button } from "@/components/ui/Button";
 import { ContactVerificationModal } from "@/components/ui/ContactVerificationModal";
@@ -211,7 +212,7 @@ export function ContactSection({
   return (
     <section
       id="contact"
-      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-14 sm:px-8 lg:py-20"
+      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-16 sm:px-8 lg:py-20"
     >
       <div className="container-width">
         <SectionHeader
@@ -219,12 +220,12 @@ export function ContactSection({
           description="Reach out about engineering roles, security work, or technical collaboration."
         />
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
-          <div>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-14">
+          <RevealFade>
             <div aria-live="polite" className={notification.type ? "mb-4" : "sr-only"}>
               {notification.type ? (
                 <div
-                  className={`rounded-lg border px-4 py-3 text-sm ${
+                  className={`rounded-2xl border px-4 py-3 text-sm ${
                     notification.type === "success"
                       ? "border-[var(--color-success)] bg-[var(--color-surface)] text-[var(--color-success)]"
                       : "border-[var(--color-danger)] bg-[var(--color-surface)] text-[var(--color-danger)]"
@@ -236,7 +237,7 @@ export function ContactSection({
             </div>
 
             <form
-              className="relative space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6"
+              className="apple-surface relative space-y-5 rounded-3xl p-6 sm:p-8"
               noValidate
               onSubmit={handleSubmit}
             >
@@ -258,7 +259,7 @@ export function ContactSection({
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.name)}
                   aria-describedby={errors.name ? "contact-name-error" : undefined}
-                  className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
                   placeholder="Your name…"
                 />
                 {errors.name ? (
@@ -290,7 +291,7 @@ export function ContactSection({
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={errors.email ? "contact-email-error" : undefined}
-                  className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
                   placeholder="you@example.com"
                 />
                 {errors.email ? (
@@ -320,7 +321,7 @@ export function ContactSection({
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.subject)}
                   aria-describedby={errors.subject ? "contact-subject-error" : undefined}
-                  className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
                   placeholder="Project, role, or inquiry…"
                 />
                 {errors.subject ? (
@@ -351,7 +352,7 @@ export function ContactSection({
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.message)}
                   aria-describedby={errors.message ? "contact-message-error" : undefined}
-                  className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color] duration-150 focus:border-[var(--color-border-hover)]"
                   placeholder="Tell me about your project, timeline, and goals…"
                 />
                 <div className="mt-1.5 flex items-start justify-between gap-4">
@@ -388,77 +389,79 @@ export function ContactSection({
               </div>
 
               <Button type="submit" variant="primary" disabled={isSubmitting}>
-                {isSubmitting ? "Sending…" : "Send Message"}
+                {isSubmitting ? "Sending…" : "Send message"}
               </Button>
             </form>
-          </div>
+          </RevealFade>
 
-          <aside className="min-w-0 lg:pt-1">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success)]"
-                aria-hidden="true"
-              />
-              <span className="text-sm font-medium text-[var(--color-text-primary)]">
-                {availabilityText}
-              </span>
-            </div>
-            {focusText ? (
-              <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                {focusText}
-              </p>
-            ) : null}
+          <RevealFade delay={0.08} className="min-w-0 lg:pt-2">
+            <aside className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success)]"
+                  aria-hidden="true"
+                />
+                <span className="text-sm font-medium text-[var(--color-text-primary)]">
+                  {availabilityText}
+                </span>
+              </div>
+              {focusText ? (
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                  {focusText}
+                </p>
+              ) : null}
 
-            <div className="mt-6 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
-              {links.map((link) => {
-                const Icon =
-                  BUILTIN_SOCIAL_ICONS[link.icon_ref] ?? BUILTIN_SOCIAL_ICONS[link.label];
-                const isExternal = link.href.startsWith("http");
+              <div className="mt-7 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
+                {links.map((link) => {
+                  const Icon =
+                    BUILTIN_SOCIAL_ICONS[link.icon_ref] ?? BUILTIN_SOCIAL_ICONS[link.label];
+                  const isExternal = link.href.startsWith("http");
 
-                return (
-                  <a
-                    key={link.id}
-                    href={link.href}
-                    target={isExternal ? "_blank" : undefined}
-                    rel={isExternal ? "noreferrer" : undefined}
-                    className="group flex min-h-[56px] items-center gap-3.5 py-3.5 transition-colors duration-150 hover:text-[var(--color-accent)]"
-                  >
-                    {link.icon_kind === "uploaded" ? (
-                      /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP social icons */
-                      <img
-                        src={link.icon_ref}
-                        alt=""
-                        width={20}
-                        height={20}
-                        className="h-5 w-5 shrink-0 object-contain"
-                      />
-                    ) : Icon ? (
-                      <Icon
-                        size={20}
-                        aria-hidden="true"
-                        className="shrink-0 text-[var(--color-text-secondary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]"
-                      />
-                    ) : null}
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]">
-                        {link.label}
-                      </span>
-                      {link.description ? (
-                        <span className="block truncate text-xs text-[var(--color-text-muted)]">
-                          {link.description}
-                        </span>
+                  return (
+                    <a
+                      key={link.id}
+                      href={link.href}
+                      target={isExternal ? "_blank" : undefined}
+                      rel={isExternal ? "noreferrer" : undefined}
+                      className="group flex min-h-[60px] items-center gap-3.5 py-4 transition-colors duration-150 hover:text-[var(--color-accent)]"
+                    >
+                      {link.icon_kind === "uploaded" ? (
+                        /* eslint-disable-next-line @next/next/no-img-element -- supports uploaded SVG and WebP social icons */
+                        <img
+                          src={link.icon_ref}
+                          alt=""
+                          width={20}
+                          height={20}
+                          className="h-5 w-5 shrink-0 object-contain"
+                        />
+                      ) : Icon ? (
+                        <Icon
+                          size={20}
+                          aria-hidden="true"
+                          className="shrink-0 text-[var(--color-text-secondary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]"
+                        />
                       ) : null}
-                    </span>
-                    <FiArrowUpRight
-                      size={16}
-                      aria-hidden="true"
-                      className="shrink-0 text-[var(--color-text-muted)] transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-accent)]"
-                    />
-                  </a>
-                );
-              })}
-            </div>
-          </aside>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 group-hover:text-[var(--color-accent)]">
+                          {link.label}
+                        </span>
+                        {link.description ? (
+                          <span className="block truncate text-xs text-[var(--color-text-muted)]">
+                            {link.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      <FiArrowUpRight
+                        size={16}
+                        aria-hidden="true"
+                        className="shrink-0 text-[var(--color-text-muted)] transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-accent)]"
+                      />
+                    </a>
+                  );
+                })}
+              </div>
+            </aside>
+          </RevealFade>
         </div>
       </div>
 
