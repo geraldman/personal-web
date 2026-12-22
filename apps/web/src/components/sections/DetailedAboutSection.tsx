@@ -92,7 +92,7 @@ export function DetailedAboutSection({
         <div className="container-width grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center lg:gap-14">
           <div className="min-w-0">
             <RevealMask>
-              <h1 className="font-display text-[clamp(2.6rem,5vw,4.25rem)] font-normal leading-[1.02] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]">
+              <h1 className="font-display text-[clamp(2.6rem,5vw,4.25rem)] font-normal leading-[1.02] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
                 {profile.detailed_about_title}
               </h1>
             </RevealMask>
@@ -107,26 +107,18 @@ export function DetailedAboutSection({
           </div>
 
           <RevealFade delay={0.12} className="min-w-0">
-            <div className="apple-surface relative mx-auto aspect-[4/5] w-full max-w-[18rem] overflow-hidden rounded-3xl sm:max-w-[20rem] lg:mx-0 lg:ml-auto lg:max-w-[22rem]">
+            <div className="apple-surface relative mx-auto aspect-[4/5] w-full max-w-[18rem] overflow-hidden rounded-3xl sm:max-w-[20rem] lg:mx-0 lg:ml-auto lg:max-w-[21rem]">
               <ImageWithSkeleton
                 src={profile.portrait_url}
                 alt={`${profile.owner_name} portrait`}
                 fill
-                sizes="(min-width: 1024px) 22rem, 20rem"
-                className="object-cover object-top brightness-[0.94] contrast-[1.04] saturate-[0.94]"
+                sizes="(min-width: 1024px) 21rem, 20rem"
+                className="object-cover object-[48%_22%]"
                 priority
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(ellipse 72% 72% at 50% 38%, transparent 45%, rgba(0, 0, 0, 0.52) 100%), linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.12) 28%, transparent 52%)",
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/10"
+                className="apple-specular-top pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/12"
               />
             </div>
           </RevealFade>

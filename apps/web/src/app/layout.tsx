@@ -64,11 +64,10 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/profile/portrait-gerald.webp",
-        width: 650,
-        height: 975,
+        url: "/assets/gerald-potrait.png",
+        width: 854,
+        height: 1280,
         alt: "Gerald Manurung — Software & Security Engineer",
-        type: "image/webp",
       },
     ],
   },
@@ -78,7 +77,7 @@ function resolveAbsoluteUrl(url: string): string {
   try {
     return new URL(url, SITE_URL).toString();
   } catch {
-    return "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/profile/portrait-gerald.webp";
+    return `${SITE_URL}/assets/gerald-potrait.png`;
   }
 }
 

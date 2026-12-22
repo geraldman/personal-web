@@ -14,8 +14,7 @@ const DEFAULT_STATUS_MESSAGES = [
   "Engineering detection pipelines & hardened triage",
 ];
 
-const DEFAULT_PORTRAIT_URL =
-  "https://nislwsftpilrqilcvcie.supabase.co/storage/v1/object/public/portfolio-media/profile/portrait-gerald.webp";
+const DEFAULT_PORTRAIT_URL = "/assets/gerald-potrait.png";
 
 const HERO_ROLES = ["Software Engineer", "Security Engineer"] as const;
 
@@ -48,7 +47,7 @@ const DEFAULT_STATS: StatTickerItem[] = [
 
 function parseCredentialLine(subtitle?: string): string | null {
   if (subtitle === undefined) {
-    return "Informatics Student.";
+    return "Informatics Student @ President University";
   }
 
   const trimmed = subtitle.trim();
@@ -118,7 +117,7 @@ export function HeroSection({
       />
 
       <div className="container-width relative">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center lg:gap-12">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center lg:gap-10">
           <div className="min-w-0">
             <RevealFade y={10}>
               <p className="inline-flex items-center gap-2.5 text-sm text-[var(--color-text-secondary)]">
@@ -131,14 +130,14 @@ export function HeroSection({
             </RevealFade>
 
             <h1 className="font-display mt-4 text-[var(--color-text-primary)]">
-              <span className="block text-[clamp(2.9rem,5.6vw,5rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+              <span className="block text-[clamp(2.9rem,5.6vw,5rem)] font-normal leading-[0.98] tracking-[0.025em] text-balance">
                 {headline}
               </span>
-              <span className="mt-0.5 block">
+              <span className="mt-1 block">
                 <RoleTypewriter
                   roles={HERO_ROLES}
                   srText="Software & Security Engineer"
-                  className="text-[clamp(2.25rem,5.2vw,4.65rem)] font-normal italic leading-[1.04] tracking-[-0.015em] text-[var(--color-text-primary)]"
+                  className="text-[clamp(2.25rem,5.2vw,4.65rem)] font-normal italic leading-[1.04] tracking-[0.03em] text-[var(--color-text-primary)]"
                 />
               </span>
             </h1>
@@ -174,9 +173,9 @@ export function HeroSection({
           </div>
 
           <ParallaxFrame
-            offset={[-10, 14]}
-            scaleRange={[1.015, 0.985]}
-            className="w-full max-w-[14rem] sm:max-w-[16rem] lg:ml-auto lg:max-w-[18.5rem]"
+            offset={[-8, 12]}
+            scaleRange={[1.015, 0.99]}
+            className="mx-auto w-full max-w-[15rem] sm:max-w-[17rem] lg:mx-0 lg:ml-auto lg:max-w-[19rem]"
           >
             <div className="apple-surface relative aspect-[4/5] w-full overflow-hidden rounded-3xl">
               <ImageWithSkeleton
@@ -184,20 +183,12 @@ export function HeroSection({
                 alt="Gerald Manurung"
                 fill
                 priority
-                sizes="(min-width: 1024px) 18.5rem, (min-width: 640px) 16rem, 14rem"
-                className="object-cover object-top contrast-[1.04] brightness-[0.94] saturate-[0.94]"
+                sizes="(min-width: 1024px) 19rem, (min-width: 640px) 17rem, 15rem"
+                className="object-cover object-[48%_22%]"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(ellipse 72% 70% at 50% 34%, transparent 48%, rgba(0, 0, 0, 0.56) 100%), linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.14) 26%, transparent 48%)",
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="apple-specular-top pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/10"
+                className="apple-specular-top pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/12"
               />
             </div>
           </ParallaxFrame>
