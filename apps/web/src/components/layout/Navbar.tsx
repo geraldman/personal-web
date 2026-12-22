@@ -4,7 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import {
+  animate,
+  AnimatePresence,
+  m,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
 import { FiArrowUpRight, FiMenu, FiX } from "react-icons/fi";
 import { NavbarProgress } from "@/components/layout/NavbarProgress";
 import { NAV_LINKS } from "@/lib/constants";
@@ -25,11 +31,58 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const indicatorReadyRef = useRef(false);
+  const indicatorX = useMotionValue(0);
+  const indicatorWidth = useMotionValue(0);
+  const indicatorOpacity = useMotionValue(0);
 
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     setMobileOpen(false);
   }
+
+  useEffect(() => {
+    const syncIndicator = (immediate: boolean) => {
+      const activeLink = NAV_LINKS.find((link) => isActivePath(pathname, link.href));
+      const el = activeLink ? navLinkRefs.current[activeLink.href] : null;
+      if (!el || el.offsetWidth === 0) {
+        indicatorOpacity.set(0);
+        return null;
+      }
+
+      const inset = 12; // matches px-3 horizontal padding on each nav link
+      const targetX = el.offsetLeft + inset;
+      const targetWidth = Math.max(0, el.offsetWidth - inset * 2);
+
+      if (immediate || !indicatorReadyRef.current || prefersReducedMotion) {
+        indicatorX.set(targetX);
+        indicatorWidth.set(targetWidth);
+        indicatorOpacity.set(1);
+        indicatorReadyRef.current = true;
+        return null;
+      }
+
+      indicatorOpacity.set(1);
+      const xControls = animate(indicatorX, targetX, APPLE_SPRING);
+      const widthControls = animate(indicatorWidth, targetWidth, APPLE_SPRING);
+      return () => {
+        xControls.stop();
+        widthControls.stop();
+      };
+    };
+
+    const stopAnim = syncIndicator(false);
+    const onResize = () => {
+      syncIndicator(true);
+    };
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      stopAnim?.();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [pathname, prefersReducedMotion, indicatorX, indicatorWidth, indicatorOpacity]);
 
   useEffect(() => {
     if (!mobileOpen) {
@@ -75,7 +128,7 @@ export function Navbar() {
 
         <nav
           aria-label="Primary"
-          className="hidden h-full items-center gap-1 md:flex md:justify-self-center"
+          className="relative hidden h-full items-center gap-1 md:flex md:justify-self-center"
         >
           {NAV_LINKS.map((link) => {
             const active = isActivePath(pathname, link.href);
@@ -83,6 +136,9 @@ export function Navbar() {
             return (
               <Link
                 key={link.href}
+                ref={(node) => {
+                  navLinkRefs.current[link.href] = node;
+                }}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -93,18 +149,19 @@ export function Navbar() {
                 )}
               >
                 {link.label}
-                {active ? (
-                  <m.span
-                    layoutId="nav-active-indicator"
-                    data-nav-active-line
-                    aria-hidden="true"
-                    transition={APPLE_SPRING}
-                    className="absolute inset-x-3 -bottom-px z-10 h-[2px] bg-[var(--color-accent)]"
-                  />
-                ) : null}
               </Link>
             );
           })}
+          <m.span
+            data-nav-active-line
+            aria-hidden="true"
+            style={{
+              x: indicatorX,
+              width: indicatorWidth,
+              opacity: indicatorOpacity,
+            }}
+            className="pointer-events-none absolute -bottom-px left-0 z-10 h-[2px] bg-[var(--color-accent)]"
+          />
         </nav>
 
         <Link

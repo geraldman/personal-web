@@ -295,8 +295,8 @@ const fetchPublishedProjectsCached = unstable_cache(
       const resolved = stackByProject.get(p.id) ?? [];
       const sanitizedPreviewImages = Array.isArray(p.preview_images)
         ? p.preview_images
-            .map((img) => sanitizeImageUrl(img))
-            .filter((img): img is string => Boolean(img))
+            .map((img: unknown) => sanitizeImageUrl(img))
+            .filter((img: string | undefined): img is string => Boolean(img))
         : [];
       return {
         id: p.id,

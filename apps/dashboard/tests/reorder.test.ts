@@ -14,8 +14,8 @@ describe("planItemReorder", () => {
       { id: "a", sort_order: 2 },
     ]);
     assert.deepEqual(planItemReorder(items, "b", "down"), [
-      { id: "b", sort_order: 3 },
       { id: "c", sort_order: 2 },
+      { id: "b", sort_order: 3 },
     ]);
   });
 
