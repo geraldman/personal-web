@@ -75,7 +75,7 @@
   --brand-cloudflare: #f38020;
 
   /* ── Layout & Font Indirection ── */
-  --max-width: 1200px;
+  --max-width: 1080px;
   --nav-height: 52px;
   --font-display: var(--font-instrument-serif);
   --font-body: var(--font-geist-sans);
@@ -207,6 +207,7 @@
 
   .font-display {
     font-family: var(--font-display), Georgia, serif;
+    letter-spacing: 0.02em;
   }
 
   .apple-surface {

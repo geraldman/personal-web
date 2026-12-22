@@ -68,7 +68,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             Back to blog
           </Link>
 
-          <h1 className="font-display max-w-[22ch] text-[clamp(2.4rem,4.8vw,4rem)] font-normal leading-[1.03] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]">
+          <h1 className="font-display max-w-[22ch] text-[clamp(2.4rem,4.8vw,4rem)] font-normal leading-[1.03] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
             {post.title}
           </h1>
           <p className="mt-4 max-w-[60ch] text-[15px] leading-[1.65] text-[var(--color-text-secondary)] sm:text-[17px]">

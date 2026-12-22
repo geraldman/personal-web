@@ -11,7 +11,7 @@ export function PageHeader({ title, description }: PageHeaderProps) {
     <header className="border-b border-[var(--color-border)] px-5 pt-10 pb-8 sm:px-8 lg:pt-14 lg:pb-10">
       <div className="container-width">
         <RevealMask>
-          <h1 className="font-display text-[clamp(2.6rem,5vw,4.25rem)] font-normal leading-[1.02] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]">
+          <h1 className="font-display text-[clamp(2.6rem,5vw,4.25rem)] font-normal leading-[1.02] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
             {title}
           </h1>
         </RevealMask>

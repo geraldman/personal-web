@@ -5,7 +5,7 @@ const baseComponents: MDXComponents = {
   h1: ({ className, ...props }) => (
     <h1
       className={cn(
-        "font-display scroll-mt-[calc(var(--nav-height)+2rem)] pt-5 text-[clamp(2rem,3.4vw,2.6rem)] font-normal leading-[1.08] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]",
+        "font-display scroll-mt-[calc(var(--nav-height)+2rem)] pt-5 text-[clamp(2rem,3.4vw,2.6rem)] font-normal leading-[1.08] tracking-[0.02em] text-balance text-[var(--color-text-primary)]",
         className,
       )}
       {...props}
@@ -14,7 +14,7 @@ const baseComponents: MDXComponents = {
   h2: ({ className, ...props }) => (
     <h2
       className={cn(
-        "font-display scroll-mt-[calc(var(--nav-height)+2rem)] pt-5 text-[clamp(1.6rem,2.6vw,2.1rem)] font-normal leading-[1.12] tracking-[-0.015em] text-balance text-[var(--color-text-primary)]",
+        "font-display scroll-mt-[calc(var(--nav-height)+2rem)] pt-5 text-[clamp(1.6rem,2.6vw,2.1rem)] font-normal leading-[1.12] tracking-[0.02em] text-balance text-[var(--color-text-primary)]",
         className,
       )}
       {...props}

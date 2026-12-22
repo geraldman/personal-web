@@ -27,7 +27,7 @@ export function SectionHeader({
     >
       <div className="min-w-0">
         <RevealMask>
-          <h2 className="font-display text-[clamp(2.1rem,3.8vw,3.25rem)] font-normal leading-[1.06] tracking-[-0.015em] text-balance text-[var(--color-text-primary)]">
+          <h2 className="font-display text-[clamp(2.1rem,3.8vw,3.25rem)] font-normal leading-[1.06] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
             {title}
             {accentWord ? (
               <>

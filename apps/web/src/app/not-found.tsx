@@ -9,7 +9,7 @@ export default function NotFound() {
           <p className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
             404
           </p>
-          <h1 className="font-display mt-3 text-[clamp(2.8rem,6vw,4.75rem)] font-normal leading-[1.02] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]">
+          <h1 className="font-display mt-3 text-[clamp(2.8rem,6vw,4.75rem)] font-normal leading-[1.02] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
             Page not found
           </h1>
           <p className="mt-4 max-w-[50ch] text-[15px] leading-[1.65] text-[var(--color-text-secondary)] sm:text-[17px]">

@@ -102,7 +102,7 @@ Loaded in `apps/web/src/app/layout.tsx` via `next/font/google` (`display: "swap"
 
 ## 5. Layout Grid & Horizontal Editorial Rails
 
-- Container: `--max-width: 1200px`, horizontal padding `px-5 sm:px-8`.
+- Container: `--max-width: 1080px`, horizontal padding `px-5 sm:px-8`.
 - Sticky topbar: `--nav-height: 52px`, `.apple-glass` frosted bar with flush `border-b border-[var(--color-border)]`, centered desktop nav with sliding `layoutId="nav-active-indicator"` underline (`-bottom-px z-10`), right white pill CTA (`Get in touch ↗`), and `NavbarProgress`. Never put `overflow-hidden` on `<header>` or `<nav>`.
 - Band separation: Hairline rules (`border-t border-[var(--color-border)]`) with generous negative space.
 - **Editorial Horizontal Rail (`EditorialRail`):**

@@ -53,7 +53,7 @@ export function AboutSection({
           <SpotlightSurface className="flex h-full min-w-0 flex-col justify-between gap-8 rounded-3xl p-7 sm:p-9">
             <RevealFade className="relative z-10 flex h-full flex-col justify-between gap-8">
               <div>
-                <h2 className="font-display text-[clamp(2rem,3.4vw,3rem)] font-normal leading-[1.05] tracking-[-0.02em] text-balance text-[var(--color-text-primary)]">
+                <h2 className="font-display text-[clamp(2rem,3.4vw,3rem)] font-normal leading-[1.05] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
                   {title}
                 </h2>
 
