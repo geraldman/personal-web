@@ -50,13 +50,13 @@ export async function getStatTicker(stats?: CmsStaticStats) {
     {
       id: "years",
       value: `${yearsCount}+`,
-      description: "Years building production systems",
+      description: "Years building systems",
       icon: "years",
     },
     {
       id: "commits",
       value: commitCount.toLocaleString(),
-      description: "Total GitHub commits",
+      description: "GitHub commits",
       icon: "commits",
     },
     {

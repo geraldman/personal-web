@@ -106,7 +106,7 @@ export function HeroSection({
   const displayStats = stats && stats.length > 0 ? stats : DEFAULT_STATS;
 
   return (
-    <section className="relative overflow-x-clip bg-[var(--color-bg)] px-5 pt-8 pb-10 sm:px-8 sm:pt-10 lg:pt-12 lg:pb-12">
+    <section className="relative overflow-x-clip bg-[var(--color-bg)] px-5 pt-8 pb-8 sm:px-8 sm:pt-10 lg:pt-12 lg:pb-10">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -195,13 +195,13 @@ export function HeroSection({
         </div>
 
         <RevealFade delay={0.22} y={12}>
-          <dl className="mt-8 grid grid-cols-2 gap-6 border-t border-[var(--color-border)] pt-6 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[var(--color-border)] lg:mt-10">
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-[var(--color-border)] pt-6 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[var(--color-border)] lg:mt-9">
             {displayStats.map((stat) => (
               <div
                 key={stat.id}
                 className="flex min-w-0 flex-col-reverse justify-end sm:px-6 sm:first:pl-0 sm:last:pr-0"
               >
-                <dt className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                <dt className="mt-1.5 font-mono text-[11px] uppercase leading-snug tracking-[0.08em] text-[var(--color-text-muted)]">
                   {stat.description}
                 </dt>
                 <dd className="text-[clamp(1.75rem,2.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.03em] tabular-nums text-[var(--color-text-primary)]">

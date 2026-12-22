@@ -40,24 +40,24 @@ export function AboutSection({
   return (
     <section
       id="about"
-      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-14 sm:px-8 lg:py-20"
+      className="scroll-mt-[var(--nav-height)] border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:px-8 lg:py-16"
     >
       <div className="container-width">
         <div
           className={
             principles.length > 0
-              ? "grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch"
-              : "grid gap-5"
+              ? "grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch"
+              : "grid gap-4"
           }
         >
-          <SpotlightSurface className="flex h-full min-w-0 flex-col justify-between gap-8 rounded-3xl p-7 sm:p-9">
-            <RevealFade className="relative z-10 flex h-full flex-col justify-between gap-8">
+          <SpotlightSurface className="flex h-full min-w-0 flex-col rounded-3xl p-6 sm:p-8">
+            <RevealFade className="relative z-10 flex h-full flex-col justify-between gap-6">
               <div>
                 <h2 className="font-display text-[clamp(2rem,3.4vw,3rem)] font-normal leading-[1.05] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
                   {title}
                 </h2>
 
-                <div className="mt-5 max-w-[54ch] space-y-3.5 text-[15px] leading-[1.65] text-[var(--color-text-secondary)]">
+                <div className="mt-4 max-w-[54ch] space-y-3 text-[15px] leading-[1.6] text-[var(--color-text-secondary)]">
                   {paragraphs.map((paragraph, idx) => {
                     if (idx === 0) {
                       const { lead, rest } = splitOpeningSentence(paragraph);
@@ -99,31 +99,35 @@ export function AboutSection({
                   const separatorIndex = value.indexOf(" — ");
                   const hasLead = separatorIndex > 0;
                   const lead = hasLead ? value.slice(0, separatorIndex) : null;
-                  const detail = hasLead
+                  const rawDetail = hasLead
                     ? value.slice(separatorIndex + 3)
                     : value;
+                  const detail =
+                    hasLead && rawDetail.length > 0
+                      ? rawDetail.charAt(0).toUpperCase() + rawDetail.slice(1)
+                      : rawDetail;
 
                   return (
                     <SpotlightSurface
                       key={`${value}-${idx}`}
                       as="li"
-                      className="flex h-full min-w-0 flex-col rounded-2xl p-5 sm:p-6"
+                      className="flex h-full min-w-0 flex-col rounded-2xl p-5"
                     >
                       <RevealFade
                         delay={Math.min(idx * 0.06, 0.24)}
                         y={14}
-                        className="relative z-10 flex h-full flex-col justify-between gap-3"
+                        className="relative z-10 flex flex-col gap-2"
                       >
                         {lead ? (
                           <>
-                            <p className="flex items-center gap-2.5 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[var(--color-text-primary)]">
+                            <p className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[var(--color-text-primary)]">
                               <span
-                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
+                                className="mt-[0.46em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
                                 aria-hidden="true"
                               />
                               <span>{lead}</span>
                             </p>
-                            <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                            <p className="pl-4 text-sm leading-relaxed text-[var(--color-text-secondary)]">
                               {detail}
                             </p>
                           </>
