@@ -91,7 +91,7 @@ Fonts: `Geist` (`--font-geist-sans`) and `Geist_Mono` (`--font-geist-mono`) via 
 ## 5. Layout Grid & Horizontal Editorial Rails
 
 - Container: `--max-width: 1200px`, horizontal padding `px-5 sm:px-8`.
-- Sticky topbar: `--nav-height: 64px`, `border-b border-[var(--color-border)]`, opaque/near-opaque `#09090b` (`bg-[var(--color-bg)]/95`).
+- Sticky topbar: `--nav-height: 52px`, `border-b border-[var(--color-border)]`, opaque/near-opaque `#09090b` (`bg-[var(--color-bg)]/95`).
 - Band separation: Clean `border-t border-[var(--color-border)]` with generous vertical breathing room (`py-16 lg:py-20`).
 - **Editorial Horizontal Rail (`EditorialRail`):**
   - Native CSS horizontal scroll container (`flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2`, subtle hidden/thin scrollbar) with right-edge peek so the next card is visibly cropped by the viewport/container edge.

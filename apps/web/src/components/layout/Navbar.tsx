@@ -57,14 +57,14 @@ export function Navbar() {
           <Image
             src="/assets/logo.png"
             alt=""
-            width={36}
-            height={36}
+            width={32}
+            height={32}
             priority
-            className="h-8 w-auto"
+            className="h-7 w-auto"
           />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden h-full items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => {
             const active = isActivePath(pathname, link.href);
 
@@ -74,7 +74,7 @@ export function Navbar() {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex min-h-[44px] items-center px-3 text-[15px] font-normal transition-colors duration-150",
+                  "relative inline-flex h-full items-center px-3 text-[15px] font-normal transition-colors duration-150",
                   active
                     ? "font-medium text-[var(--color-text-primary)]"
                     : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
@@ -83,8 +83,9 @@ export function Navbar() {
                 {link.label}
                 {active ? (
                   <span
+                    data-nav-active-line
                     aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0 h-[2px] bg-[var(--color-accent)]"
+                    className="absolute inset-x-3 -bottom-px z-10 h-[2px] bg-[var(--color-accent)]"
                   />
                 ) : null}
               </Link>

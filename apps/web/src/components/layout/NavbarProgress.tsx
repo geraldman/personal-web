@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-type ProgressPhase = "idle" | "loading" | "finishing";
+type ProgressPhase = "idle" | "loading" | "completing" | "fading";
 
 function NavbarProgressInner() {
   const pathname = usePathname();
@@ -17,13 +17,18 @@ function NavbarProgressInner() {
   const phaseRef = useRef<ProgressPhase>("idle");
   const lastRouteKeyRef = useRef(routeKey);
   const lastPathnameRef = useRef(pathname);
-  const finishTimerRef = useRef<number | null>(null);
+  const completeTimerRef = useRef<number | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
 
   const clearTimers = useCallback(() => {
-    if (finishTimerRef.current !== null) {
-      window.clearTimeout(finishTimerRef.current);
-      finishTimerRef.current = null;
+    if (completeTimerRef.current !== null) {
+      window.clearTimeout(completeTimerRef.current);
+      completeTimerRef.current = null;
+    }
+    if (fadeTimerRef.current !== null) {
+      window.clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = null;
     }
     if (safetyTimerRef.current !== null) {
       window.clearTimeout(safetyTimerRef.current);
@@ -34,14 +39,23 @@ function NavbarProgressInner() {
   const finishProgress = useCallback(() => {
     if (phaseRef.current !== "loading") return;
     clearTimers();
-    phaseRef.current = "finishing";
-    setPhase("finishing");
 
-    finishTimerRef.current = window.setTimeout(() => {
-      phaseRef.current = "idle";
-      setPhase("idle");
-      finishTimerRef.current = null;
-    }, 260);
+    // Sweep cleanly to 100% while still fully visible, then fade out
+    phaseRef.current = "completing";
+    setPhase("completing");
+
+    completeTimerRef.current = window.setTimeout(() => {
+      phaseRef.current = "fading";
+      setPhase("fading");
+
+      fadeTimerRef.current = window.setTimeout(() => {
+        phaseRef.current = "idle";
+        setPhase("idle");
+        fadeTimerRef.current = null;
+      }, 220);
+
+      completeTimerRef.current = null;
+    }, 200);
   }, [clearTimers]);
 
   const startProgress = useCallback(() => {
@@ -56,13 +70,33 @@ function NavbarProgressInner() {
   }, [clearTimers, finishProgress]);
 
   useEffect(() => {
-    if (lastRouteKeyRef.current === routeKey) return;
+    const pathnameChanged = lastPathnameRef.current !== pathname;
+    const routeChanged = lastRouteKeyRef.current !== routeKey;
+
+    if (!routeChanged) return;
+
     lastRouteKeyRef.current = routeKey;
     lastPathnameRef.current = pathname;
-    const frame = window.requestAnimationFrame(() => {
+
+    // Guarantee top-of-page scroll on tab/route changes without a hash target
+    let scrollFrame = 0;
+    if (pathnameChanged && !window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      scrollFrame = window.requestAnimationFrame(() => {
+        if (!window.location.hash && window.scrollY > 0) {
+          window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        }
+      });
+    }
+
+    const progressFrame = window.requestAnimationFrame(() => {
       finishProgress();
     });
-    return () => window.cancelAnimationFrame(frame);
+
+    return () => {
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      window.cancelAnimationFrame(progressFrame);
+    };
   }, [routeKey, pathname, finishProgress]);
 
   useEffect(() => {
@@ -95,7 +129,7 @@ function NavbarProgressInner() {
 
       if (nextUrl.origin !== window.location.origin) return;
 
-      // Ignore pure hash scrolls or clicks targeting the current exact path + query
+      // Ignore clicks targeting the current exact path + query (e.g. same-page hash)
       if (
         nextUrl.pathname === window.location.pathname &&
         nextUrl.search === window.location.search
@@ -112,11 +146,12 @@ function NavbarProgressInner() {
       }
     };
 
-    document.addEventListener("click", onClick);
+    // Capture phase ensures we start before Next.js <Link> intercepts the click
+    document.addEventListener("click", onClick, true);
     window.addEventListener("popstate", onPopState);
 
     return () => {
-      document.removeEventListener("click", onClick);
+      document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPopState);
       clearTimers();
     };
@@ -128,15 +163,19 @@ function NavbarProgressInner() {
 
   return (
     <div
+      data-nav-progress={phase}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 -bottom-px z-20 h-[2px] overflow-hidden"
     >
       <div
         key={runId}
         className={cn(
-          "h-full w-full origin-left bg-[var(--color-accent)] transition-[transform,opacity] duration-200 ease-out",
+          "h-full w-full origin-left bg-[var(--color-accent)]",
           phase === "loading" && "nav-progress-trickle opacity-100",
-          phase === "finishing" && "scale-x-100 opacity-0",
+          phase === "completing" &&
+            "scale-x-100 opacity-100 transition-transform duration-200 ease-out",
+          phase === "fading" &&
+            "scale-x-100 opacity-0 transition-opacity duration-200 ease-out",
         )}
       />
     </div>
