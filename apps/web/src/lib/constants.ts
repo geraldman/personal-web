@@ -26,11 +26,6 @@ export const CATEGORY_LABELS = {
   ctf: "CTF",
 } as const;
 
-export const NAVBAR_BOOT_DEBUG =
-  process.env.NEXT_PUBLIC_NAVBAR_BOOT_DEBUG === "true";
-
-export const NAVBAR_BOOT_DEBUG_MS = 5000;
-
 export const STATIC_STATS = {
   projects: "7+",
   years: 2,
