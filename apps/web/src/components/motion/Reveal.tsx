@@ -1,7 +1,8 @@
 "use client";
 
-import { m, useReducedMotion } from "motion/react";
-import { APPLE_EASE, DURATION, VIEWPORT_ONCE } from "@/lib/motion";
+import { useRef } from "react";
+import { m, useInView, useReducedMotion } from "motion/react";
+import { APPLE_EASE, DURATION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 interface RevealMaskProps {
@@ -9,6 +10,7 @@ interface RevealMaskProps {
   delay?: number;
   className?: string;
   as?: "div" | "span";
+  immediate?: boolean;
 }
 
 export function RevealMask({
@@ -16,11 +18,23 @@ export function RevealMask({
   delay = 0,
   className,
   as = "div",
+  immediate = false,
 }: RevealMaskProps) {
   const prefersReducedMotion = useReducedMotion();
+  const outerDivRef = useRef<HTMLDivElement | null>(null);
+  const outerSpanRef = useRef<HTMLSpanElement | null>(null);
+
+  // Observe the stationary outer wrapper (not the translated child inside overflow-hidden)
+  const isInView = useInView(as === "span" ? outerSpanRef : outerDivRef, {
+    once: true,
+    amount: "some",
+  });
+
+  const shouldReveal = Boolean(prefersReducedMotion || immediate || isInView);
   const initial = prefersReducedMotion
-    ? { opacity: 1, y: 0 }
+    ? { opacity: 1, y: "0%" }
     : { opacity: 0, y: "100%" };
+  const target = shouldReveal ? { opacity: 1, y: "0%" } : initial;
   const transition = prefersReducedMotion
     ? { duration: 0 }
     : { duration: DURATION.slow, delay, ease: APPLE_EASE };
@@ -32,12 +46,11 @@ export function RevealMask({
 
   if (as === "span") {
     return (
-      <span className={outerClassName}>
+      <span ref={outerSpanRef} className={outerClassName}>
         <m.span
           className="block"
           initial={initial}
-          whileInView={{ opacity: 1, y: "0%" }}
-          viewport={VIEWPORT_ONCE}
+          animate={target}
           transition={transition}
         >
           {children}
@@ -47,13 +60,8 @@ export function RevealMask({
   }
 
   return (
-    <div className={outerClassName}>
-      <m.div
-        initial={initial}
-        whileInView={{ opacity: 1, y: "0%" }}
-        viewport={VIEWPORT_ONCE}
-        transition={transition}
-      >
+    <div ref={outerDivRef} className={outerClassName}>
+      <m.div initial={initial} animate={target} transition={transition}>
         {children}
       </m.div>
     </div>
@@ -65,6 +73,7 @@ interface RevealFadeProps {
   delay?: number;
   y?: number;
   className?: string;
+  immediate?: boolean;
 }
 
 export function RevealFade({
@@ -72,17 +81,26 @@ export function RevealFade({
   delay = 0,
   y = 18,
   className,
+  immediate = false,
 }: RevealFadeProps) {
   const prefersReducedMotion = useReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(ref, {
+    once: true,
+    amount: "some",
+  });
+
+  const shouldReveal = Boolean(prefersReducedMotion || immediate || isInView);
+  const initial = prefersReducedMotion
+    ? { opacity: 1, y: 0 }
+    : { opacity: 0, y };
 
   return (
     <m.div
+      ref={ref}
       className={className}
-      initial={
-        prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y }
-      }
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT_ONCE}
+      initial={initial}
+      animate={shouldReveal ? { opacity: 1, y: 0 } : initial}
       transition={
         prefersReducedMotion
           ? { duration: 0 }

@@ -9,7 +9,7 @@ export const APPLE_SPRING = {
 
 export const VIEWPORT_ONCE = {
   once: true,
-  amount: 0.2,
+  amount: "some",
 } as const;
 
 export const DURATION = {

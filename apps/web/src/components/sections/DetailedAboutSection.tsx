@@ -91,13 +91,13 @@ export function DetailedAboutSection({
       <section className="px-5 pt-10 pb-14 sm:px-8 lg:pt-16 lg:pb-20">
         <div className="container-width grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center lg:gap-14">
           <div className="min-w-0">
-            <RevealMask>
+            <RevealMask immediate>
               <h1 className="font-display text-[clamp(2.6rem,5vw,4.25rem)] font-normal leading-[1.02] tracking-[0.02em] text-balance text-[var(--color-text-primary)]">
                 {profile.detailed_about_title}
               </h1>
             </RevealMask>
 
-            <RevealFade delay={0.08}>
+            <RevealFade immediate delay={0.08}>
               <div className="mt-6 max-w-[60ch] space-y-4 text-[15px] leading-[1.65] text-[var(--color-text-secondary)] sm:text-[17px]">
                 {profile.detailed_about_paragraphs.map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
@@ -106,7 +106,7 @@ export function DetailedAboutSection({
             </RevealFade>
           </div>
 
-          <RevealFade delay={0.12} className="min-w-0">
+          <RevealFade immediate delay={0.12} className="min-w-0">
             <div className="apple-surface relative mx-auto aspect-[4/5] w-full max-w-[18rem] overflow-hidden rounded-3xl sm:max-w-[20rem] lg:mx-0 lg:ml-auto lg:max-w-[21rem]">
               <ImageWithSkeleton
                 src={profile.portrait_url}
