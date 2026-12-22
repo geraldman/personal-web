@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "e2e-screenshots");
+const CAPTURE_SCREENSHOTS = process.env.CAPTURE_E2E_SCREENSHOTS === "true";
 
 const ROUTES = [
   { name: "home", path: "/" },
@@ -57,7 +58,9 @@ function trackErrors(page: Page) {
 }
 
 test.beforeAll(() => {
-  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  if (CAPTURE_SCREENSHOTS) {
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  }
 });
 
 for (const route of ROUTES) {
@@ -85,9 +88,11 @@ for (const route of ROUTES) {
         `Horizontal overflow on ${route.path} at ${vp.width}x${vp.height}`,
       ).toBe(false);
 
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${route.name}-${vp.label}.png`),
-      });
+      if (CAPTURE_SCREENSHOTS) {
+        await page.screenshot({
+          path: path.join(SCREENSHOT_DIR, `${route.name}-${vp.label}.png`),
+        });
+      }
     }
 
     expect(pageErrors, `Uncaught page errors on ${route.path}`).toEqual([]);
