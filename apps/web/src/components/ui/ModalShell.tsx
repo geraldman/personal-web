@@ -13,7 +13,7 @@ interface ModalShellProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   ariaLabel: string;
   maxWidthClass?: string;
   children: React.ReactNode;
@@ -122,9 +122,9 @@ export function ModalShell({
             <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
               <div className="min-w-0">
                 {subtitle ? (
-                  <p className="font-mono text-xs text-[var(--color-text-muted)]">
+                  <div className="font-mono text-xs text-[var(--color-text-muted)]">
                     {subtitle}
-                  </p>
+                  </div>
                 ) : null}
                 <h3 className="mt-0.5 text-lg font-semibold leading-snug text-[var(--color-text-primary)] sm:text-xl">
                   {title}
