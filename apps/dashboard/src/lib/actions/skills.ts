@@ -6,11 +6,13 @@ import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
 import { planItemReorder } from "@/lib/reorder";
 import { validateMediaUrl } from "@/lib/url-validation";
-import type { ActionResult, SkillIconKind, SkillRow } from "@/lib/cms-types";
+import { isSkillCategory, resolveDefaultSkillCategory } from "@/lib/skill-categories";
+import type { ActionResult, SkillCategorySlug, SkillIconKind, SkillRow } from "@/lib/cms-types";
 
 export interface UpsertSkillInput {
   key: string;
   label: string;
+  category?: SkillCategorySlug;
   icon_kind: SkillIconKind;
   icon_ref: string;
   color: string;
@@ -57,6 +59,9 @@ export async function upsertSkill(
   }
 
   const mode = input.mode ?? "edit";
+  const category = isSkillCategory(input.category)
+    ? input.category
+    : resolveDefaultSkillCategory(key);
 
   const { data: existing, error: existingErr } = await supabase
     .from("skills")
@@ -78,6 +83,7 @@ export async function upsertSkill(
       {
         key,
         label,
+        category,
         icon_kind: input.icon_kind,
         icon_ref: iconRef,
         color,
@@ -283,9 +289,9 @@ export async function updateSecurityValues(values: string[]): Promise<ActionResu
     return { ok: false, error: error.message };
   }
 
-  revalidatePath("/skills");
+  revalidatePath("/about");
   revalidatePath("/");
 
-  const rev = await triggerRevalidate(["skills", "profile"]);
+  const rev = await triggerRevalidate(["skills", "profile", "about"]);
   return { ok: true, revalidateWarning: rev.ok ? undefined : rev.warning };
 }

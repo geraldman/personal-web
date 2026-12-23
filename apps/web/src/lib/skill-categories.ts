@@ -1,4 +1,4 @@
-import type { CmsSkillItem } from "@/types";
+import type { CmsSkillItem } from "../types";
 
 export type SkillCategorySlug =
   | "all"
@@ -82,9 +82,30 @@ const SKILL_CATEGORY_MAP: Record<string, Exclude<SkillCategorySlug, "all">> = {
   burpsuite: "security",
 };
 
+const VALID_CATEGORY_SLUGS = new Set<Exclude<SkillCategorySlug, "all">>([
+  "languages",
+  "web-frameworks",
+  "data-streaming",
+  "infrastructure",
+  "security",
+  "other",
+]);
+
 export function resolveSkillCategory(
   key: string,
+  explicitCategory?: string | null,
 ): Exclude<SkillCategorySlug, "all"> {
+  if (typeof explicitCategory === "string") {
+    const normalizedExplicit = explicitCategory.trim().toLowerCase();
+    if (
+      VALID_CATEGORY_SLUGS.has(
+        normalizedExplicit as Exclude<SkillCategorySlug, "all">,
+      )
+    ) {
+      return normalizedExplicit as Exclude<SkillCategorySlug, "all">;
+    }
+  }
+
   const normalized = key.trim().toLowerCase();
   if (Object.prototype.hasOwnProperty.call(SKILL_CATEGORY_MAP, normalized)) {
     return SKILL_CATEGORY_MAP[normalized];
@@ -97,7 +118,7 @@ export function buildSkillFilterOptions(
 ): Array<SkillCategoryOption & { count: number }> {
   const counts = new Map<SkillCategorySlug, number>();
   for (const skill of skills) {
-    const cat = resolveSkillCategory(skill.key);
+    const cat = resolveSkillCategory(skill.key, skill.category);
     counts.set(cat, (counts.get(cat) ?? 0) + 1);
   }
 

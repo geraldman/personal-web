@@ -8,11 +8,16 @@ import { saveFeaturedProjects } from "@/lib/actions/projects";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
 
-function computeSlots(publishedProjects: ProjectRow[]): [string, string, string] {
+type FeaturedSlotValues = [string, string, string, string, string, string];
+
+function computeSlots(publishedProjects: ProjectRow[]): FeaturedSlotValues {
   return [
     publishedProjects.find((p) => p.featured && p.featured_order === 1)?.id ?? "",
     publishedProjects.find((p) => p.featured && p.featured_order === 2)?.id ?? "",
     publishedProjects.find((p) => p.featured && p.featured_order === 3)?.id ?? "",
+    publishedProjects.find((p) => p.featured && p.featured_order === 4)?.id ?? "",
+    publishedProjects.find((p) => p.featured && p.featured_order === 5)?.id ?? "",
+    publishedProjects.find((p) => p.featured && p.featured_order === 6)?.id ?? "",
   ];
 }
 
@@ -31,7 +36,7 @@ export function FeaturedPanel({
     .join("|");
 
   const [prevProjectsKey, setPrevProjectsKey] = useState(projectsKey);
-  const [slots, setSlots] = useState<[string, string, string]>(() =>
+  const [slots, setSlots] = useState<FeaturedSlotValues>(() =>
     computeSlots(publishedProjects),
   );
   if (projectsKey !== prevProjectsKey) {
@@ -52,6 +57,9 @@ export function FeaturedPanel({
         slots[0] || null,
         slots[1] || null,
         slots[2] || null,
+        slots[3] || null,
+        slots[4] || null,
+        slots[5] || null,
       ]);
 
       if (!res.ok) {
@@ -59,7 +67,7 @@ export function FeaturedPanel({
         return;
       }
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
-      setSavedMsg("Featured Top-3 saved.");
+      setSavedMsg("Featured Top-6 saved.");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save featured projects.");
@@ -75,7 +83,7 @@ export function FeaturedPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
-            Selected Builds & Security Work (Homepage Top 3)
+            Selected Builds (Homepage Top 6)
           </h2>
           <p className="text-xs text-[var(--color-text-muted)]">
             Only published projects are eligible. Saving swaps slots safely without unique index collisions.
@@ -92,8 +100,8 @@ export function FeaturedPanel({
         </button>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
-        {[0, 1, 2].map((idx) => (
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((idx) => (
           <div key={idx}>
             <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
               Slot {idx + 1}
@@ -103,7 +111,7 @@ export function FeaturedPanel({
               ariaLabel={`Featured slot ${idx + 1}`}
               value={slots[idx]}
               onChange={(val) => {
-                const next: [string, string, string] = [...slots] as [string, string, string];
+                const next = [...slots] as FeaturedSlotValues;
                 next[idx] = val;
                 setSlots(next);
               }}

@@ -112,7 +112,7 @@ export default async function OverviewPage() {
       <section className="space-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
-            Selected Builds (Homepage Top 3)
+            Selected Builds (Homepage Top 6)
           </h2>
           <Link
             href="/projects"

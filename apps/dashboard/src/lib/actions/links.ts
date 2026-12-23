@@ -6,7 +6,13 @@ import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
 import { planItemReorder } from "@/lib/reorder";
 import { validateLinkUrl, validateMediaUrl } from "@/lib/url-validation";
-import type { ActionResult, SocialIconKind, SocialLinkRow } from "@/lib/cms-types";
+import { normalizeHeroRoles } from "@/lib/hero-roles";
+import type {
+  ActionResult,
+  SocialIconKind,
+  SocialLinkRow,
+  StaticStats,
+} from "@/lib/cms-types";
 
 export interface SocialLinkInput {
   id?: string;
@@ -213,10 +219,13 @@ export async function reorderSocialLink(
 export interface HeroAndContactInput {
   owner_name: string;
   hero_headline: string;
+  hero_roles: string[];
   hero_subtitle: string;
   hero_bio: string;
   hero_status_messages: string[];
   cv_url: string;
+  portrait_url: string;
+  static_stats: StaticStats;
   contact_availability_text: string;
   contact_focus_text: string;
 }
@@ -228,14 +237,19 @@ export async function updateHeroAndContactProfile(
 
   const ownerName = input.owner_name.trim();
   const headline = input.hero_headline.trim();
+  const heroRoles = normalizeHeroRoles(input.hero_roles);
   const subtitle = input.hero_subtitle.trim();
   const bio = input.hero_bio.trim();
   const rawCvUrl = input.cv_url.trim();
+  const rawPortraitUrl = input.portrait_url.trim();
   const availability = input.contact_availability_text.trim();
   const focus = input.contact_focus_text.trim();
 
-  if (!ownerName || !headline || !subtitle || !bio || !rawCvUrl) {
-    return { ok: false, error: "Owner name, hero copy, and CV URL are required." };
+  if (!ownerName || !headline || !subtitle || !bio || !rawCvUrl || !rawPortraitUrl) {
+    return {
+      ok: false,
+      error: "Owner name, hero copy, CV URL, and portrait URL are required.",
+    };
   }
 
   const validatedCvUrl = validateMediaUrl(rawCvUrl, "CV URL");
@@ -247,9 +261,18 @@ export async function updateHeroAndContactProfile(
     return { ok: false, error: "CV URL is required." };
   }
 
+  const validatedPortraitUrl = validateMediaUrl(rawPortraitUrl, "Portrait URL");
+  if (!validatedPortraitUrl.ok) {
+    return { ok: false, error: validatedPortraitUrl.error };
+  }
+  const portraitUrl = validatedPortraitUrl.value;
+  if (!portraitUrl) {
+    return { ok: false, error: "Portrait URL is required." };
+  }
+
   const { data: existing } = await supabase
     .from("site_profile")
-    .select("cv_url")
+    .select("cv_url, portrait_url")
     .eq("id", "main")
     .maybeSingle();
 
@@ -258,10 +281,19 @@ export async function updateHeroAndContactProfile(
     .update({
       owner_name: ownerName,
       hero_headline: headline,
+      hero_roles: heroRoles,
       hero_subtitle: subtitle,
       hero_bio: bio,
       hero_status_messages: input.hero_status_messages.map((m) => m.trim()).filter(Boolean),
       cv_url: cvUrl,
+      portrait_url: portraitUrl,
+      static_stats: {
+        projects_label: input.static_stats.projects_label.trim() || "7+",
+        years_count: Number.isFinite(input.static_stats.years_count)
+          ? input.static_stats.years_count
+          : 2,
+        uptime_label: input.static_stats.uptime_label.trim() || "99%",
+      },
       contact_availability_text: availability,
       contact_focus_text: focus,
     })
@@ -272,10 +304,12 @@ export async function updateHeroAndContactProfile(
   }
 
   await deleteReplacedStorageAsset(supabase, existing?.cv_url, cvUrl);
+  await deleteReplacedStorageAsset(supabase, existing?.portrait_url, portraitUrl);
 
   revalidatePath("/links");
+  revalidatePath("/about");
   revalidatePath("/");
 
-  const rev = await triggerRevalidate(["profile"]);
+  const rev = await triggerRevalidate(["profile", "about"]);
   return { ok: true, revalidateWarning: rev.ok ? undefined : rev.warning };
 }

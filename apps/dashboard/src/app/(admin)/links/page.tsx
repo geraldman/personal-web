@@ -18,10 +18,10 @@ export default async function LinksPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">
-          Links & Profile
+          Hero, Links & Contact
         </h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Manage social links, downloadable CV PDF, hero copy, and contact availability.
+          Manage your hero headline, rotating roles, portrait, stat counters, downloadable CV, social links, and contact copy.
         </p>
       </div>
 

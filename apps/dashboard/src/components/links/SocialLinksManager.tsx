@@ -246,7 +246,7 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
               entitySlug={label || "link"}
               value={iconRef}
               onChange={setIconRef}
-              label="Uploaded Icon (SVG or 256px WebP)"
+              label="Uploaded Icon (SVG or 128px WebP)"
             />
           )}
 

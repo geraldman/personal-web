@@ -224,3 +224,77 @@ test("hero renders live role typewriter and above-the-fold trust stats on deskto
     (firstStatBox?.y ?? Number.POSITIVE_INFINITY) + (firstStatBox?.height ?? 0),
   ).toBeLessThanOrEqual(900);
 });
+
+test("project details overlay uses side-by-side desktop layout and stacked mobile layout", async ({
+  page,
+}) => {
+  const openFirstProject = async () => {
+    const projectButton = page
+      .locator('#projects button[aria-label^="View details for "]')
+      .first();
+    await expect(projectButton).toBeVisible();
+    await projectButton.scrollIntoViewIfNeeded();
+    await projectButton.click();
+
+    const dialog = page.locator('[role="dialog"]');
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(300);
+    return dialog;
+  };
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+
+  const desktopDialog = await openFirstProject();
+  const desktopMedia = desktopDialog.locator("img").first();
+  const desktopDesc = desktopDialog.locator("[data-project-description-scroll]");
+
+  await expect(desktopMedia).toBeVisible();
+  await expect(desktopDesc).toBeVisible();
+
+  const desktopMediaBox = await desktopMedia.boundingBox();
+  const desktopDescBox = await desktopDesc.boundingBox();
+  const desktopPanelBox = await desktopDialog
+    .locator(".apple-surface")
+    .boundingBox();
+
+  expect(desktopMediaBox).not.toBeNull();
+  expect(desktopDescBox).not.toBeNull();
+  expect(desktopPanelBox).not.toBeNull();
+  expect(desktopDescBox!.x).toBeGreaterThan(desktopMediaBox!.x);
+  expect(desktopPanelBox!.y).toBeGreaterThanOrEqual(0);
+  expect(desktopPanelBox!.y + desktopPanelBox!.height).toBeLessThanOrEqual(900);
+
+  const hasOuterOverflow = await desktopDialog
+    .locator(".overlay-scrollbar")
+    .first()
+    .evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  expect(hasOuterOverflow).toBe(false);
+
+  await page.keyboard.press("Escape");
+  await expect(desktopDialog).toBeHidden();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(150);
+
+  const mobileDialog = await openFirstProject();
+  const mobileMedia = mobileDialog.locator("img").first();
+  const mobileDesc = mobileDialog.locator("[data-project-description-scroll]");
+
+  await expect(mobileMedia).toBeVisible();
+  await expect(mobileDesc).toBeVisible();
+
+  const mobileMediaBox = await mobileMedia.boundingBox();
+  const mobileDescBox = await mobileDesc.boundingBox();
+
+  expect(mobileMediaBox).not.toBeNull();
+  expect(mobileDescBox).not.toBeNull();
+  expect(mobileDescBox!.y).toBeGreaterThanOrEqual(
+    mobileMediaBox!.y + mobileMediaBox!.height - 1,
+  );
+
+  const mobileOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(mobileOverflow).toBe(false);
+});

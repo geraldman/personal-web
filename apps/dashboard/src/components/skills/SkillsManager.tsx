@@ -6,7 +6,12 @@ import {
   BUILTIN_SKILL_ICONS,
   resolveDashboardIconColor,
 } from "@/lib/builtin-icons";
-import type { SkillRow } from "@/lib/cms-types";
+import type { SkillCategorySlug, SkillRow } from "@/lib/cms-types";
+import {
+  SKILL_CATEGORY_OPTIONS,
+  getSkillCategoryLabel,
+  isSkillCategory,
+} from "@/lib/skill-categories";
 import {
   deleteSkill,
   reorderSkill,
@@ -56,9 +61,24 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
   const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<"all" | SkillCategorySlug>("all");
 
   const nextSortOrder =
     skills.length > 0 ? Math.max(...skills.map((s) => s.sort_order)) + 1 : 1;
+
+  const categoryCounts: Record<string, number> = {};
+  for (const skill of skills) {
+    const slug = isSkillCategory(skill.category) ? skill.category : "other";
+    categoryCounts[slug] = (categoryCounts[slug] ?? 0) + 1;
+  }
+
+  const isFiltered = activeCategory !== "all";
+  const filteredSkills = isFiltered
+    ? skills.filter((skill) => {
+        const slug = isSkillCategory(skill.category) ? skill.category : "other";
+        return slug === activeCategory;
+      })
+    : skills;
 
   async function handleAction(key: string, fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>) {
     setBusyKey(key);
@@ -88,7 +108,7 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
             Tech Stack & Logos ({skills.length})
           </h2>
           <p className="text-xs text-[var(--color-text-muted)]">
-            Manage icons for The Architecture marquee and project tech stacks.
+            Manage icons, domain categories, and visibility for the Core Stack cluster and project stacks.
           </p>
         </div>
 
@@ -102,6 +122,46 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
         >
           + Add Skill
         </button>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Filter skills by domain category"
+        className="flex flex-wrap items-center gap-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeCategory === "all"}
+          onClick={() => setActiveCategory("all")}
+          className={`min-h-[36px] rounded-full border px-3 text-xs tabular-nums transition-colors ${
+            activeCategory === "all"
+              ? "border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]"
+              : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)]"
+          }`}
+        >
+          All ({skills.length})
+        </button>
+        {SKILL_CATEGORY_OPTIONS.map((option) => {
+          const count = categoryCounts[option.value] ?? 0;
+          const selected = activeCategory === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveCategory(option.value)}
+              className={`min-h-[36px] rounded-full border px-3 text-xs tabular-nums transition-colors ${
+                selected
+                  ? "border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]"
+                  : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)]"
+              }`}
+            >
+              {option.label} ({count})
+            </button>
+          );
+        })}
       </div>
 
       {error && (
@@ -118,127 +178,142 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
               <th className="p-3">Icon</th>
               <th className="p-3">Key</th>
               <th className="p-3">Label</th>
+              <th className="p-3">Category</th>
               <th className="p-3">Kind</th>
               <th className="p-3">Projects</th>
-              <th className="p-3">Marquee</th>
+              <th className="p-3">Core Stack</th>
               <th className="p-3">State</th>
               <th className="p-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {skills.map((skill, idx) => {
-              const count = projectCounts[skill.key] ?? 0;
-              const busy = busyKey === skill.key;
-
-              return (
-                <tr
-                  key={skill.key}
-                  className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface-hover)]"
+            {filteredSkills.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={10}
+                  className="p-6 text-center text-sm text-[var(--color-text-muted)]"
                 >
-                  <td className="p-3">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={busy || idx === 0}
-                        onClick={() => handleAction(skill.key, () => reorderSkill(skill.key, "up"))}
-                        className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
-                        aria-label={`Move ${skill.label} up`}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || idx === skills.length - 1}
-                        onClick={() => handleAction(skill.key, () => reorderSkill(skill.key, "down"))}
-                        className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
-                        aria-label={`Move ${skill.label} down`}
-                      >
-                        ↓
-                      </button>
-                    </div>
-                  </td>
-                  <td className="p-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-bg)]">
-                      <SkillPreview skill={skill} />
-                    </div>
-                  </td>
-                  <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
-                    {skill.key}
-                  </td>
-                  <td className="p-3 font-medium text-[var(--color-text-primary)]">
-                    {skill.label}
-                  </td>
-                  <td className="p-3 font-mono text-xs text-[var(--color-text-muted)]">
-                    {skill.icon_kind}
-                  </td>
-                  <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
-                    {count}
-                  </td>
-                  <td className="p-3">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleAction(skill.key, () =>
-                          toggleSkillMarquee(skill.key, !skill.show_in_marquee),
-                        )
-                      }
-                      className={`rounded-full border px-2.5 py-0.5 text-xs ${
-                        skill.show_in_marquee
-                          ? "border-[var(--color-border-hover)] text-[var(--color-text-primary)]"
-                          : "border-[var(--color-border)] text-[var(--color-text-muted)]"
-                      }`}
-                    >
-                      {skill.show_in_marquee ? "Marquee" : "Hidden"}
-                    </button>
-                  </td>
-                  <td className="p-3">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleAction(skill.key, () =>
-                          toggleSkillPublished(skill.key, !skill.is_published),
-                        )
-                      }
-                      className={`rounded-full border px-2.5 py-0.5 text-xs ${
-                        skill.is_published
-                          ? "border-[var(--color-success)] text-[var(--color-success)]"
-                          : "border-[var(--color-warning)] text-[var(--color-warning)]"
-                      }`}
-                    >
-                      {skill.is_published ? "Live" : "Draft"}
-                    </button>
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingSkill(skill);
-                          setModalOpen(true);
-                        }}
-                        className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
-                      >
-                        Edit
-                      </button>
+                  No skills in this category yet.
+                </td>
+              </tr>
+            ) : (
+              filteredSkills.map((skill, idx) => {
+                const count = projectCounts[skill.key] ?? 0;
+                const busy = busyKey === skill.key;
+
+                return (
+                  <tr
+                    key={skill.key}
+                    className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface-hover)]"
+                  >
+                    <td className="p-3">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={busy || isFiltered || idx === 0}
+                          onClick={() => handleAction(skill.key, () => reorderSkill(skill.key, "up"))}
+                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          aria-label={`Move ${skill.label} up`}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || isFiltered || idx === filteredSkills.length - 1}
+                          onClick={() => handleAction(skill.key, () => reorderSkill(skill.key, "down"))}
+                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          aria-label={`Move ${skill.label} down`}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <div className="flex h-8 w-8 items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-bg)]">
+                        <SkillPreview skill={skill} />
+                      </div>
+                    </td>
+                    <td className="p-3 font-mono text-xs text-[var(--color-text-secondary)]">
+                      {skill.key}
+                    </td>
+                    <td className="p-3 font-medium text-[var(--color-text-primary)]">
+                      {skill.label}
+                    </td>
+                    <td className="p-3 text-xs text-[var(--color-text-secondary)]">
+                      {getSkillCategoryLabel(skill.category)}
+                    </td>
+                    <td className="p-3 font-mono text-xs text-[var(--color-text-muted)]">
+                      {skill.icon_kind}
+                    </td>
+                    <td className="p-3 font-mono text-xs tabular-nums text-[var(--color-text-secondary)]">
+                      {count}
+                    </td>
+                    <td className="p-3">
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => {
-                          if (window.confirm(`Delete skill "${skill.label}"?`)) {
-                            void handleAction(skill.key, () => deleteSkill(skill.key));
-                          }
-                        }}
-                        className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+                        onClick={() =>
+                          handleAction(skill.key, () =>
+                            toggleSkillMarquee(skill.key, !skill.show_in_marquee),
+                          )
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                          skill.show_in_marquee
+                            ? "border-[var(--color-border-hover)] text-[var(--color-text-primary)]"
+                            : "border-[var(--color-border)] text-[var(--color-text-muted)]"
+                        }`}
                       >
-                        Delete
+                        {skill.show_in_marquee ? "Visible" : "Hidden"}
                       </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+                    </td>
+                    <td className="p-3">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          handleAction(skill.key, () =>
+                            toggleSkillPublished(skill.key, !skill.is_published),
+                          )
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                          skill.is_published
+                            ? "border-[var(--color-success)] text-[var(--color-success)]"
+                            : "border-[var(--color-warning)] text-[var(--color-warning)]"
+                        }`}
+                      >
+                        {skill.is_published ? "Live" : "Draft"}
+                      </button>
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSkill(skill);
+                            setModalOpen(true);
+                          }}
+                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (window.confirm(`Delete skill "${skill.label}"?`)) {
+                              void handleAction(skill.key, () => deleteSkill(skill.key));
+                            }
+                          }}
+                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
