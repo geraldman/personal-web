@@ -96,6 +96,10 @@ export function HeroSection({
   }, [statusMessages.length]);
 
   const headline = profile?.hero_headline ?? "Hi, I'm Gerald";
+  const heroRoles: readonly string[] =
+    profile?.hero_roles && profile.hero_roles.length > 0
+      ? profile.hero_roles
+      : HERO_ROLES;
   const credentialLine = parseCredentialLine(profile?.hero_subtitle);
   const bio =
     profile?.hero_bio ??
@@ -133,8 +137,8 @@ export function HeroSection({
                 </span>
                 <span className="mt-1 block">
                   <RoleTypewriter
-                    roles={HERO_ROLES}
-                    srText="Software & Security Engineer"
+                    roles={heroRoles}
+                    srText={heroRoles.join(" & ")}
                     className="text-[clamp(2.25rem,5.2vw,4.65rem)] font-normal italic leading-[1.04] tracking-[0.03em] text-[var(--color-text-primary)]"
                   />
                 </span>
