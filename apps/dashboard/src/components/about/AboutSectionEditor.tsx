@@ -51,6 +51,8 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       setSavedMsg("Section saved.");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save section.");
     } finally {
       setSaving(false);
     }
@@ -59,6 +61,7 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
   async function handleDelete() {
     if (!window.confirm(`Delete section "${section.title}"?`)) return;
     setSaving(true);
+    setError(null);
     try {
       const res = await deleteAboutSection(section.id);
       if (!res.ok) {
@@ -67,6 +70,8 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
       }
       router.push("/about");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete section.");
     } finally {
       setSaving(false);
     }

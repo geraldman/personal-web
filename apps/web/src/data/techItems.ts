@@ -14,7 +14,7 @@ export const techItems = [
     { key: "node", label: "Node.js" },
     { key: "express", label: "Express.js" },
     { key: "laravel", label: "Laravel" },
-    { key: "tailwind", label: "Tailwind CSS" },
+    { key: "tailwind", label: "Tailwind CSS", matchKeys: ["tailwind", "tailwindcss"] },
     { key: "wireshark", label: "Wireshark" },
     { key: "wazuh", label: "Wazuh", badge: "WZ" },
     { key: "burpsuite", label: "Burp Suite" },

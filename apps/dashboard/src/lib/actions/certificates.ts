@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
+import { planItemReorder } from "@/lib/reorder";
+import { validateLinkUrl, validateMediaUrl } from "@/lib/url-validation";
 import type {
   ActionResult,
   CertificateCategory,
@@ -27,9 +29,22 @@ export interface CertificateFormInput {
 
 const SLUG_RE = /^[a-z0-9-]+$/;
 
-function cleanNullable(val: string | null | undefined): string | null {
-  const t = val?.trim() ?? "";
-  return t ? t : null;
+function validateCertificateUrls(
+  input: CertificateFormInput,
+):
+  | { ok: true; preview_image: string | null; credential_url: string | null }
+  | { ok: false; error: string } {
+  const preview = validateMediaUrl(input.preview_image, "Preview image URL");
+  if (!preview.ok) return preview;
+
+  const credential = validateLinkUrl(input.credential_url, "Credential URL");
+  if (!credential.ok) return credential;
+
+  return {
+    ok: true,
+    preview_image: preview.value,
+    credential_url: credential.value,
+  };
 }
 
 export async function createCertificate(
@@ -54,6 +69,11 @@ export async function createCertificate(
     return { ok: false, error: "Category is required." };
   }
 
+  const urls = validateCertificateUrls(input);
+  if (!urls.ok) {
+    return { ok: false, error: urls.error };
+  }
+
   const { data: created, error } = await supabase
     .from("certificates")
     .insert({
@@ -64,8 +84,8 @@ export async function createCertificate(
       status: input.status,
       summary,
       date_label: dateLabel,
-      preview_image: cleanNullable(input.preview_image),
-      credential_url: cleanNullable(input.credential_url),
+      preview_image: urls.preview_image,
+      credential_url: urls.credential_url,
       sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
       is_published: input.is_published,
     })
@@ -83,6 +103,7 @@ export async function createCertificate(
   }
 
   revalidatePath("/certificates");
+  revalidatePath("/certificates/new");
   revalidatePath("/");
 
   let revalidateWarning: string | undefined;
@@ -113,6 +134,11 @@ export async function updateCertificate(
     return { ok: false, error: "Category is required." };
   }
 
+  const urls = validateCertificateUrls(input);
+  if (!urls.ok) {
+    return { ok: false, error: urls.error };
+  }
+
   const { data: existing, error: fetchErr } = await supabase
     .from("certificates")
     .select("*")
@@ -123,7 +149,7 @@ export async function updateCertificate(
     return { ok: false, error: fetchErr?.message ?? "Certificate not found." };
   }
 
-  const nextPreview = cleanNullable(input.preview_image);
+  const nextPreview = urls.preview_image;
 
   const { data: updated, error } = await supabase
     .from("certificates")
@@ -135,7 +161,7 @@ export async function updateCertificate(
       summary,
       date_label: dateLabel,
       preview_image: nextPreview,
-      credential_url: cleanNullable(input.credential_url),
+      credential_url: urls.credential_url,
       sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
       is_published: input.is_published,
     })
@@ -186,6 +212,7 @@ export async function deleteCertificate(id: string): Promise<ActionResult> {
   await deleteReplacedStorageAsset(supabase, existing.preview_image, null);
 
   revalidatePath("/certificates");
+  revalidatePath("/certificates/new");
   revalidatePath("/");
 
   let revalidateWarning: string | undefined;
@@ -236,28 +263,29 @@ export async function reorderCertificate(
     return { ok: false, error: error?.message ?? "Failed to load certificates." };
   }
 
-  const idx = items.findIndex((c) => c.id === id);
-  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+  const updates = planItemReorder(items, id, direction);
+  if (!updates || updates.length === 0) {
     return { ok: true };
   }
 
-  const current = items[idx];
-  const neighbor = items[swapIdx];
+  const results = await Promise.all(
+    updates.map((u) =>
+      supabase.from("certificates").update({ sort_order: u.sort_order }).eq("id", u.id),
+    ),
+  );
 
-  const [r1, r2] = await Promise.all([
-    supabase.from("certificates").update({ sort_order: neighbor.sort_order }).eq("id", current.id),
-    supabase.from("certificates").update({ sort_order: current.sort_order }).eq("id", neighbor.id),
-  ]);
-
-  if (r1.error || r2.error) {
-    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { ok: false, error: failed.error.message };
   }
+
+  const publishedById = new Map(items.map((c) => [c.id, c.is_published]));
+  const touchedPublished = updates.some((u) => publishedById.get(u.id));
 
   revalidatePath("/certificates");
 
   let revalidateWarning: string | undefined;
-  if (current.is_published || neighbor.is_published) {
+  if (touchedPublished) {
     const rev = await triggerRevalidate(["certificates"]);
     if (!rev.ok) revalidateWarning = rev.warning;
   }

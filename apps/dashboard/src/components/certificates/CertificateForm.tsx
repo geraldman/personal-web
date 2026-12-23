@@ -111,6 +111,8 @@ export function CertificateForm({
         setSavedMsg("Certificate saved.");
         router.refresh();
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save certificate.");
     } finally {
       setSaving(false);
     }
@@ -129,6 +131,8 @@ export function CertificateForm({
       }
       router.push("/certificates");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete certificate.");
     } finally {
       setSaving(false);
     }

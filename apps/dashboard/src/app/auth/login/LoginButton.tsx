@@ -5,10 +5,13 @@ import { createClient } from "@/lib/supabase/client";
 export function LoginButton() {
   async function handleSignIn() {
     const supabase = createClient();
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_SITE_URL?.trim() || window.location.origin
+    ).replace(/\/+$/, "");
     await supabase.auth.signInWithOAuth({
       provider: "github",
       options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+        redirectTo: `${baseUrl}/auth/callback`,
       },
     });
   }

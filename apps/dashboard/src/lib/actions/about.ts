@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
+import { planItemReorder } from "@/lib/reorder";
+import { validateLinkUrl, validateMediaUrl } from "@/lib/url-validation";
 import type {
   AboutLayoutType,
   AboutSectionItemRow,
@@ -38,6 +40,15 @@ export async function updateAboutProfile(
     return { ok: false, error: "Titles and portrait URL are required." };
   }
 
+  const validatedPortrait = validateMediaUrl(portraitUrl, "Portrait URL");
+  if (!validatedPortrait.ok) {
+    return { ok: false, error: validatedPortrait.error };
+  }
+  const safePortraitUrl = validatedPortrait.value;
+  if (!safePortraitUrl) {
+    return { ok: false, error: "Portrait URL is required." };
+  }
+
   const { data: existing } = await supabase
     .from("site_profile")
     .select("portrait_url")
@@ -51,7 +62,7 @@ export async function updateAboutProfile(
       home_about_paragraphs: homeParas,
       detailed_about_title: detailedTitle,
       detailed_about_paragraphs: detailedParas,
-      portrait_url: portraitUrl,
+      portrait_url: safePortraitUrl,
       static_stats: {
         projects_label: input.static_stats.projects_label.trim() || "7+",
         years_count: Number.isFinite(input.static_stats.years_count)
@@ -66,7 +77,7 @@ export async function updateAboutProfile(
     return { ok: false, error: error.message };
   }
 
-  await deleteReplacedStorageAsset(supabase, existing?.portrait_url, portraitUrl);
+  await deleteReplacedStorageAsset(supabase, existing?.portrait_url, safePortraitUrl);
 
   revalidatePath("/about");
   revalidatePath("/");
@@ -248,28 +259,29 @@ export async function reorderAboutSection(
     return { ok: false, error: error?.message ?? "Failed to load sections." };
   }
 
-  const idx = items.findIndex((s) => s.id === id);
-  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+  const updates = planItemReorder(items, id, direction);
+  if (!updates || updates.length === 0) {
     return { ok: true };
   }
 
-  const current = items[idx];
-  const neighbor = items[swapIdx];
+  const results = await Promise.all(
+    updates.map((u) =>
+      supabase.from("about_sections").update({ sort_order: u.sort_order }).eq("id", u.id),
+    ),
+  );
 
-  const [r1, r2] = await Promise.all([
-    supabase.from("about_sections").update({ sort_order: neighbor.sort_order }).eq("id", current.id),
-    supabase.from("about_sections").update({ sort_order: current.sort_order }).eq("id", neighbor.id),
-  ]);
-
-  if (r1.error || r2.error) {
-    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { ok: false, error: failed.error.message };
   }
+
+  const publishedById = new Map(items.map((s) => [s.id, s.is_published]));
+  const touchedPublished = updates.some((u) => publishedById.get(u.id));
 
   revalidatePath("/about");
 
   let revalidateWarning: string | undefined;
-  if (current.is_published || neighbor.is_published) {
+  if (touchedPublished) {
     const rev = await triggerRevalidate(["about"]);
     if (!rev.ok) revalidateWarning = rev.warning;
   }
@@ -300,6 +312,11 @@ export async function createAboutSectionItem(
     return { ok: false, error: "Item title is required." };
   }
 
+  const validatedLink = validateLinkUrl(input.link_url, "Link URL");
+  if (!validatedLink.ok) {
+    return { ok: false, error: validatedLink.error };
+  }
+
   const { data: created, error } = await supabase
     .from("about_section_items")
     .insert({
@@ -308,7 +325,7 @@ export async function createAboutSectionItem(
       subtitle: input.subtitle?.trim() || null,
       period: input.period?.trim() || null,
       highlights: input.highlights.map((h) => h.trim()).filter(Boolean),
-      link_url: input.link_url?.trim() || null,
+      link_url: validatedLink.value,
       link_label: input.link_label?.trim() || null,
       sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
       is_published: input.is_published,
@@ -342,6 +359,11 @@ export async function updateAboutSectionItem(
     return { ok: false, error: "Item title is required." };
   }
 
+  const validatedLink = validateLinkUrl(input.link_url, "Link URL");
+  if (!validatedLink.ok) {
+    return { ok: false, error: validatedLink.error };
+  }
+
   const { data: existing } = await supabase
     .from("about_section_items")
     .select("is_published")
@@ -355,7 +377,7 @@ export async function updateAboutSectionItem(
       subtitle: input.subtitle?.trim() || null,
       period: input.period?.trim() || null,
       highlights: input.highlights.map((h) => h.trim()).filter(Boolean),
-      link_url: input.link_url?.trim() || null,
+      link_url: validatedLink.value,
       link_label: input.link_label?.trim() || null,
       sort_order: Number.isFinite(input.sort_order) ? input.sort_order : 0,
       is_published: input.is_published,
@@ -450,29 +472,30 @@ export async function reorderAboutSectionItem(
     return { ok: false, error: error?.message ?? "Failed to load section items." };
   }
 
-  const idx = items.findIndex((item) => item.id === id);
-  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+  const updates = planItemReorder(items, id, direction);
+  if (!updates || updates.length === 0) {
     return { ok: true };
   }
 
-  const current = items[idx];
-  const neighbor = items[swapIdx];
+  const results = await Promise.all(
+    updates.map((u) =>
+      supabase.from("about_section_items").update({ sort_order: u.sort_order }).eq("id", u.id),
+    ),
+  );
 
-  const [r1, r2] = await Promise.all([
-    supabase.from("about_section_items").update({ sort_order: neighbor.sort_order }).eq("id", current.id),
-    supabase.from("about_section_items").update({ sort_order: current.sort_order }).eq("id", neighbor.id),
-  ]);
-
-  if (r1.error || r2.error) {
-    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { ok: false, error: failed.error.message };
   }
+
+  const publishedById = new Map(items.map((item) => [item.id, item.is_published]));
+  const touchedPublished = updates.some((u) => publishedById.get(u.id));
 
   revalidatePath(`/about/sections/${sectionId}`);
   revalidatePath("/about");
 
   let revalidateWarning: string | undefined;
-  if (current.is_published || neighbor.is_published) {
+  if (touchedPublished) {
     const rev = await triggerRevalidate(["about"]);
     if (!rev.ok) revalidateWarning = rev.warning;
   }

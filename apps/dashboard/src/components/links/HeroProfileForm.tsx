@@ -51,6 +51,8 @@ export function HeroProfileForm({ profile }: { profile: SiteProfileRow }) {
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       setSavedMsg("Hero, CV, and Contact profile saved.");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save profile.");
     } finally {
       setSaving(false);
     }

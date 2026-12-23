@@ -10,15 +10,30 @@ interface RevalidateBannerProps {
 
 export function RevalidateBanner({ warning, onDismiss }: RevalidateBannerProps) {
   const [retrying, setRetrying] = useState(false);
+  const [prevWarning, setPrevWarning] = useState<string | null>(warning);
+  const [resolvedForWarning, setResolvedForWarning] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  if (!warning && !statusMessage) return null;
+  if (warning !== prevWarning) {
+    setPrevWarning(warning);
+    if (warning !== null) {
+      setStatusMessage(null);
+      setResolvedForWarning(null);
+    }
+  }
+
+  const activeStatusMessage =
+    warning === null || resolvedForWarning === warning ? statusMessage : null;
+
+  if (!warning && !activeStatusMessage) return null;
 
   async function handleRetry() {
     setRetrying(true);
     setStatusMessage(null);
+    setResolvedForWarning(null);
     try {
       const res = await syncAllLiveSite();
+      setResolvedForWarning(warning);
       if (!res.ok) {
         setStatusMessage(res.error);
       } else if (res.revalidateWarning) {
@@ -27,13 +42,18 @@ export function RevalidateBanner({ warning, onDismiss }: RevalidateBannerProps) 
         setStatusMessage("Live site synced.");
         onDismiss?.();
       }
+    } catch (err) {
+      setResolvedForWarning(warning);
+      setStatusMessage(
+        err instanceof Error ? err.message : "Failed to sync live site.",
+      );
     } finally {
       setRetrying(false);
     }
   }
 
-  const message = statusMessage ?? warning;
-  const isSuccess = statusMessage === "Live site synced.";
+  const message = activeStatusMessage ?? warning;
+  const isSuccess = activeStatusMessage === "Live site synced.";
 
   return (
     <div
@@ -61,6 +81,7 @@ export function RevalidateBanner({ warning, onDismiss }: RevalidateBannerProps) 
             type="button"
             onClick={() => {
               setStatusMessage(null);
+              setResolvedForWarning(null);
               onDismiss();
             }}
             className="min-h-[36px] rounded-md px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"

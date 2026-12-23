@@ -21,19 +21,24 @@ export function ImageWithSkeleton({
   skeletonClassName,
   onLoad,
   onError,
+  priority,
+  preload,
+  fetchPriority,
   ...rest
 }: ImageWithSkeletonProps) {
   const srcKey = resolveSrcKey(src);
+  const skipSkeleton =
+    Boolean(priority || preload) || fetchPriority === "high";
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const isLoaded = loadedSrc === srcKey;
+  const isLoaded = skipSkeleton || loadedSrc === srcKey;
 
   const handleImgRef = useCallback(
     (node: HTMLImageElement | null) => {
-      if (node && node.complete && node.naturalWidth > 0) {
+      if (!skipSkeleton && node && node.complete && node.naturalWidth > 0) {
         setLoadedSrc(srcKey);
       }
     },
-    [srcKey],
+    [skipSkeleton, srcKey],
   );
 
   return (
@@ -51,20 +56,24 @@ export function ImageWithSkeleton({
 
       <Image
         {...rest}
+        priority={priority}
+        preload={preload}
+        fetchPriority={fetchPriority}
         ref={handleImgRef}
         src={src}
         alt={alt}
         onLoad={(event) => {
-          setLoadedSrc(srcKey);
+          if (!skipSkeleton) setLoadedSrc(srcKey);
           onLoad?.(event);
         }}
         onError={(event) => {
-          setLoadedSrc(srcKey);
+          if (!skipSkeleton) setLoadedSrc(srcKey);
           onError?.(event);
         }}
         className={cn(
-          "transition-opacity duration-200",
-          isLoaded ? "opacity-100" : "opacity-0",
+          skipSkeleton
+            ? undefined
+            : ["transition-opacity duration-200", isLoaded ? "opacity-100" : "opacity-0"],
           className,
         )}
       />

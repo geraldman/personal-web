@@ -22,6 +22,8 @@ export function SyncSiteButton() {
       } else {
         setSyncedMsg("Live site synced across all CMS tags.");
       }
+    } catch (err) {
+      setWarning(err instanceof Error ? err.message : "Failed to sync live site.");
     } finally {
       setSyncing(false);
     }

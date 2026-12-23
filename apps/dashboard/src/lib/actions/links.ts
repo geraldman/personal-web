@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
+import { planItemReorder } from "@/lib/reorder";
+import { validateLinkUrl, validateMediaUrl } from "@/lib/url-validation";
 import type { ActionResult, SocialIconKind, SocialLinkRow } from "@/lib/cms-types";
 
 export interface SocialLinkInput {
@@ -23,11 +25,31 @@ export async function upsertSocialLink(
   const { supabase } = await requireOwnerClient();
 
   const label = input.label.trim();
-  const href = input.href.trim();
-  const iconRef = input.icon_ref.trim();
+  const rawHref = input.href.trim();
+  let iconRef = input.icon_ref.trim();
 
-  if (!label || !href || !iconRef) {
+  if (!label || !rawHref || !iconRef) {
     return { ok: false, error: "Label, URL, and icon are required." };
+  }
+
+  const validatedHref = validateLinkUrl(rawHref, "URL", { allowMailto: true });
+  if (!validatedHref.ok) {
+    return { ok: false, error: validatedHref.error };
+  }
+  const href = validatedHref.value;
+  if (!href) {
+    return { ok: false, error: "URL is required." };
+  }
+
+  if (input.icon_kind === "uploaded") {
+    const validatedIcon = validateMediaUrl(iconRef, "Uploaded icon URL");
+    if (!validatedIcon.ok) {
+      return { ok: false, error: validatedIcon.error };
+    }
+    if (!validatedIcon.value) {
+      return { ok: false, error: "Uploaded icon URL is required." };
+    }
+    iconRef = validatedIcon.value;
   }
 
   let existing: SocialLinkRow | null = null;
@@ -158,28 +180,29 @@ export async function reorderSocialLink(
     return { ok: false, error: error?.message ?? "Failed to load links." };
   }
 
-  const idx = items.findIndex((item) => item.id === id);
-  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+  const updates = planItemReorder(items, id, direction);
+  if (!updates || updates.length === 0) {
     return { ok: true };
   }
 
-  const current = items[idx];
-  const neighbor = items[swapIdx];
+  const results = await Promise.all(
+    updates.map((u) =>
+      supabase.from("social_links").update({ sort_order: u.sort_order }).eq("id", u.id),
+    ),
+  );
 
-  const [r1, r2] = await Promise.all([
-    supabase.from("social_links").update({ sort_order: neighbor.sort_order }).eq("id", current.id),
-    supabase.from("social_links").update({ sort_order: current.sort_order }).eq("id", neighbor.id),
-  ]);
-
-  if (r1.error || r2.error) {
-    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { ok: false, error: failed.error.message };
   }
+
+  const publishedById = new Map(items.map((item) => [item.id, item.is_published]));
+  const touchedPublished = updates.some((u) => publishedById.get(u.id));
 
   revalidatePath("/links");
 
   let revalidateWarning: string | undefined;
-  if (current.is_published || neighbor.is_published) {
+  if (touchedPublished) {
     const rev = await triggerRevalidate(["profile"]);
     if (!rev.ok) revalidateWarning = rev.warning;
   }
@@ -207,12 +230,21 @@ export async function updateHeroAndContactProfile(
   const headline = input.hero_headline.trim();
   const subtitle = input.hero_subtitle.trim();
   const bio = input.hero_bio.trim();
-  const cvUrl = input.cv_url.trim();
+  const rawCvUrl = input.cv_url.trim();
   const availability = input.contact_availability_text.trim();
   const focus = input.contact_focus_text.trim();
 
-  if (!ownerName || !headline || !subtitle || !bio || !cvUrl) {
+  if (!ownerName || !headline || !subtitle || !bio || !rawCvUrl) {
     return { ok: false, error: "Owner name, hero copy, and CV URL are required." };
+  }
+
+  const validatedCvUrl = validateMediaUrl(rawCvUrl, "CV URL");
+  if (!validatedCvUrl.ok) {
+    return { ok: false, error: validatedCvUrl.error };
+  }
+  const cvUrl = validatedCvUrl.value;
+  if (!cvUrl) {
+    return { ok: false, error: "CV URL is required." };
   }
 
   const { data: existing } = await supabase

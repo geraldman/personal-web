@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { triggerRevalidate } from "@/lib/revalidate";
 import { deleteReplacedStorageAsset } from "@/lib/storage-cleanup";
+import { planItemReorder } from "@/lib/reorder";
+import { validateMediaUrl } from "@/lib/url-validation";
 import type { ActionResult, SkillIconKind, SkillRow } from "@/lib/cms-types";
 
 export interface UpsertSkillInput {
@@ -15,6 +17,7 @@ export interface UpsertSkillInput {
   show_in_marquee: boolean;
   sort_order: number;
   is_published: boolean;
+  mode?: "create" | "edit";
 }
 
 const SLUG_RE = /^[a-z0-9-]+$/;
@@ -26,7 +29,7 @@ export async function upsertSkill(
 
   const key = input.key.trim().toLowerCase();
   const label = input.label.trim();
-  const iconRef = input.icon_ref.trim();
+  let iconRef = input.icon_ref.trim();
   const color = input.color.trim() || "var(--color-accent)";
 
   if (!SLUG_RE.test(key)) {
@@ -42,11 +45,32 @@ export async function upsertSkill(
     return { ok: false, error: "Icon reference, uploaded logo, or badge text is required." };
   }
 
-  const { data: existing } = await supabase
+  if (input.icon_kind === "uploaded") {
+    const validatedIcon = validateMediaUrl(iconRef, "Uploaded icon URL");
+    if (!validatedIcon.ok) {
+      return { ok: false, error: validatedIcon.error };
+    }
+    if (!validatedIcon.value) {
+      return { ok: false, error: "Uploaded icon URL is required." };
+    }
+    iconRef = validatedIcon.value;
+  }
+
+  const mode = input.mode ?? "edit";
+
+  const { data: existing, error: existingErr } = await supabase
     .from("skills")
     .select("*")
     .eq("key", key)
     .maybeSingle();
+
+  if (existingErr) {
+    return { ok: false, error: existingErr.message };
+  }
+
+  if (mode === "create" && existing) {
+    return { ok: false, error: `A skill with key "${key}" already exists.` };
+  }
 
   const { data: saved, error } = await supabase
     .from("skills")
@@ -83,6 +107,8 @@ export async function upsertSkill(
 
   revalidatePath("/skills");
   revalidatePath("/projects");
+  revalidatePath("/projects/new");
+  revalidatePath("/projects/[id]", "page");
   revalidatePath("/");
 
   let revalidateWarning: string | undefined;
@@ -124,6 +150,8 @@ export async function deleteSkill(key: string): Promise<ActionResult> {
 
   revalidatePath("/skills");
   revalidatePath("/projects");
+  revalidatePath("/projects/new");
+  revalidatePath("/projects/[id]", "page");
   revalidatePath("/");
 
   let revalidateWarning: string | undefined;
@@ -152,6 +180,8 @@ export async function toggleSkillPublished(
 
   revalidatePath("/skills");
   revalidatePath("/projects");
+  revalidatePath("/projects/new");
+  revalidatePath("/projects/[id]", "page");
   revalidatePath("/");
 
   const rev = await triggerRevalidate(["skills", "projects"]);
@@ -176,6 +206,8 @@ export async function toggleSkillMarquee(
   }
 
   revalidatePath("/skills");
+  revalidatePath("/projects/new");
+  revalidatePath("/projects/[id]", "page");
 
   let revalidateWarning: string | undefined;
   if (updated?.is_published) {
@@ -202,28 +234,35 @@ export async function reorderSkill(
     return { ok: false, error: error?.message ?? "Failed to load skills." };
   }
 
-  const idx = items.findIndex((item) => item.key === key);
-  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) {
+  const updates = planItemReorder(
+    items.map((item) => ({ id: item.key, sort_order: item.sort_order })),
+    key,
+    direction,
+  );
+  if (!updates || updates.length === 0) {
     return { ok: true };
   }
 
-  const current = items[idx];
-  const neighbor = items[swapIdx];
+  const results = await Promise.all(
+    updates.map((u) =>
+      supabase.from("skills").update({ sort_order: u.sort_order }).eq("key", u.id),
+    ),
+  );
 
-  const [r1, r2] = await Promise.all([
-    supabase.from("skills").update({ sort_order: neighbor.sort_order }).eq("key", current.key),
-    supabase.from("skills").update({ sort_order: current.sort_order }).eq("key", neighbor.key),
-  ]);
-
-  if (r1.error || r2.error) {
-    return { ok: false, error: r1.error?.message ?? r2.error?.message ?? "Reorder failed." };
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { ok: false, error: failed.error.message };
   }
 
+  const publishedByKey = new Map(items.map((item) => [item.key, item.is_published]));
+  const touchedPublished = updates.some((u) => publishedByKey.get(u.id));
+
   revalidatePath("/skills");
+  revalidatePath("/projects/new");
+  revalidatePath("/projects/[id]", "page");
 
   let revalidateWarning: string | undefined;
-  if (current.is_published || neighbor.is_published) {
+  if (touchedPublished) {
     const rev = await triggerRevalidate(["skills", "projects"]);
     if (!rev.ok) revalidateWarning = rev.warning;
   }

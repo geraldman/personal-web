@@ -71,6 +71,8 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
       }
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
       setBusyKey(null);
     }

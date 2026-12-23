@@ -8,6 +8,14 @@ import { saveFeaturedProjects } from "@/lib/actions/projects";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
 
+function computeSlots(publishedProjects: ProjectRow[]): [string, string, string] {
+  return [
+    publishedProjects.find((p) => p.featured && p.featured_order === 1)?.id ?? "",
+    publishedProjects.find((p) => p.featured && p.featured_order === 2)?.id ?? "",
+    publishedProjects.find((p) => p.featured && p.featured_order === 3)?.id ?? "",
+  ];
+}
+
 export function FeaturedPanel({
   projects,
   categories,
@@ -18,14 +26,18 @@ export function FeaturedPanel({
   const router = useRouter();
   const categoryLabels = buildCategoryLabelMap(categories);
   const publishedProjects = projects.filter((p) => p.is_published);
+  const projectsKey = publishedProjects
+    .map((p) => `${p.id}:${p.featured ? 1 : 0}:${p.featured_order ?? ""}`)
+    .join("|");
 
-  const initialSlots: [string, string, string] = [
-    publishedProjects.find((p) => p.featured && p.featured_order === 1)?.id ?? "",
-    publishedProjects.find((p) => p.featured && p.featured_order === 2)?.id ?? "",
-    publishedProjects.find((p) => p.featured && p.featured_order === 3)?.id ?? "",
-  ];
-
-  const [slots, setSlots] = useState<[string, string, string]>(initialSlots);
+  const [prevProjectsKey, setPrevProjectsKey] = useState(projectsKey);
+  const [slots, setSlots] = useState<[string, string, string]>(() =>
+    computeSlots(publishedProjects),
+  );
+  if (projectsKey !== prevProjectsKey) {
+    setPrevProjectsKey(projectsKey);
+    setSlots(computeSlots(publishedProjects));
+  }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -49,6 +61,8 @@ export function FeaturedPanel({
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       setSavedMsg("Featured Top-3 saved.");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save featured projects.");
     } finally {
       setSaving(false);
     }
