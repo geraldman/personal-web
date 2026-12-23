@@ -15,7 +15,15 @@ export function TechIcon({ name, skill }: TechIconProps) {
           className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] transition-colors duration-200 hover:border-[var(--color-border-hover)]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- supports SVG and uploaded WebP brand logos */}
-          <img src={skill.icon_ref} alt={skill.label} width={15} height={15} className="h-[15px] w-[15px] object-contain" />
+          <img
+            src={skill.icon_ref}
+            alt={skill.label}
+            width={15}
+            height={15}
+            loading="lazy"
+            decoding="async"
+            className="h-[15px] w-[15px] object-contain"
+          />
         </span>
       );
     }
@@ -39,7 +47,7 @@ export function TechIcon({ name, skill }: TechIconProps) {
           title={skill.label}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] transition-colors duration-200 hover:border-[var(--color-border-hover)]"
         >
-          <BuiltinIcon size={15} style={{ color: skill.color }} />
+          <BuiltinIcon size={15} style={{ color: skill.color }} aria-hidden="true" />
         </span>
       );
     }
@@ -62,7 +70,7 @@ export function TechIcon({ name, skill }: TechIconProps) {
       title={entry.label}
       className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] transition-colors duration-200 hover:border-[var(--color-border-hover)]"
     >
-      <Icon size={15} style={{ color: entry.color }} />
+      <Icon size={15} style={{ color: entry.color }} aria-hidden="true" />
     </span>
   );
 }

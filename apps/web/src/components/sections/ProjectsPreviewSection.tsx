@@ -37,11 +37,10 @@ export function ProjectsPreviewSection({
         viewAllHref="/projects"
         viewAllLabel="All projects"
       >
-        {railProjects.map((project, index) => (
+        {railProjects.map((project) => (
           <div key={project.id} className="w-[84%] shrink-0 snap-start sm:w-[54%] lg:w-[41%]">
             <ProjectCard
               project={project}
-              eagerImage={index < 2}
               onOpenDetails={setActiveProject}
             />
           </div>
