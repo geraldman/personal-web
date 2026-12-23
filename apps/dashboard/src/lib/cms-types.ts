@@ -23,6 +23,22 @@ export type StaticStats = {
 export type ProjectCategory = string;
 export type ProjectStatus = "live" | "in-progress" | "archived";
 export type SkillIconKind = "builtin" | "uploaded" | "badge";
+export type SkillCategorySlug =
+  | "languages"
+  | "web-frameworks"
+  | "data-streaming"
+  | "infrastructure"
+  | "security"
+  | "other";
+export type FeaturedSlotOrder = 1 | 2 | 3 | 4 | 5 | 6;
+export type FeaturedSlots = [
+  string | null,
+  string | null,
+  string | null,
+  string | null,
+  string | null,
+  string | null,
+];
 export type SocialIconKind = "builtin" | "uploaded";
 export type CertificateCategory = string;
 export type CertificateStatus = "completed" | "in-progress" | "planned";
