@@ -161,12 +161,19 @@ function parseStaticStats(raw: unknown) {
 
 function mapProfileRow(row: Record<string, unknown> | null): CmsSiteProfile {
   if (!row) return FALLBACK_SITE_PROFILE;
-  const heroRoles = Array.isArray(row.hero_roles)
-    ? row.hero_roles
-        .filter((r): r is string => typeof r === "string")
-        .map((r) => r.trim())
-        .filter(Boolean)
-    : [];
+  const seenRoles = new Set<string>();
+  const heroRoles: string[] = [];
+  if (Array.isArray(row.hero_roles)) {
+    for (const entry of row.hero_roles) {
+      if (typeof entry !== "string") continue;
+      const trimmed = entry.trim();
+      if (!trimmed) continue;
+      const dedupeKey = trimmed.toLowerCase();
+      if (seenRoles.has(dedupeKey)) continue;
+      seenRoles.add(dedupeKey);
+      heroRoles.push(trimmed);
+    }
+  }
   return {
     owner_name: String(row.owner_name ?? FALLBACK_SITE_PROFILE.owner_name),
     hero_headline: String(row.hero_headline ?? FALLBACK_SITE_PROFILE.hero_headline),

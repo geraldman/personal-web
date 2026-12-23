@@ -289,9 +289,9 @@ export async function updateSecurityValues(values: string[]): Promise<ActionResu
     return { ok: false, error: error.message };
   }
 
-  revalidatePath("/skills");
+  revalidatePath("/about");
   revalidatePath("/");
 
-  const rev = await triggerRevalidate(["skills", "profile"]);
+  const rev = await triggerRevalidate(["skills", "profile", "about"]);
   return { ok: true, revalidateWarning: rev.ok ? undefined : rev.warning };
 }

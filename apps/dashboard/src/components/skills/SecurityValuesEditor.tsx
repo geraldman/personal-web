@@ -60,6 +60,7 @@ export function SecurityValuesEditor({ initialValues }: { initialValues: string[
         setError(res.error);
         return;
       }
+      setDrafts(serialized.map(parsePrinciple));
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       setSavedMsg("Engineering principles saved.");
       router.refresh();
