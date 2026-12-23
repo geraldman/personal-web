@@ -64,6 +64,7 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
   const activeImageIndex =
     imageUrls.length > 0 ? rawActiveIndex % imageUrls.length : 0;
   const activeImage = imageUrls[activeImageIndex] ?? imageUrls[0];
+  const hasActiveImage = Boolean(activeImage);
 
   const updateScrollFade = useCallback(() => {
     const el = descScrollRef.current;
@@ -78,10 +79,10 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
 
   useEffect(() => {
     const el = descScrollRef.current;
-    if (el) {
+    if (isOpen && el) {
       el.scrollTop = 0;
     }
-  }, [displayProjectId]);
+  }, [displayProjectId, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,7 +106,7 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
   }, [
     displayProjectId,
     displayProject?.description,
-    activeImage,
+    hasActiveImage,
     isOpen,
     updateScrollFade,
   ]);
@@ -117,6 +118,7 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
       if (
         target instanceof HTMLElement &&
@@ -226,7 +228,7 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
                           aria-pressed={isActive}
                           aria-label={`Show preview image ${index + 1}`}
                           className={cn(
-                            "relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg border transition-colors duration-150",
+                            "relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg border transition-colors duration-150 focus-visible:outline-offset-[-2px]",
                             isActive
                               ? "border-[var(--color-accent)]"
                               : "border-[var(--color-border)] hover:border-[var(--color-border-hover)]",
@@ -251,8 +253,11 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
                   <div
                     ref={descScrollRef}
                     onScroll={updateScrollFade}
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Project description"
                     data-project-description-scroll
-                    className="overlay-scrollbar min-h-0 flex-1 lg:overflow-y-auto lg:pr-2"
+                    className="overlay-scrollbar min-h-0 flex-1 rounded-lg focus-visible:outline-offset-[-2px] lg:overflow-y-auto lg:pr-2"
                   >
                     <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--color-text-secondary)]">
                       {displayProject.description}
@@ -268,15 +273,26 @@ export function ProjectDetailsOverlay({ project, onClose }: ProjectDetailsOverla
               </div>
             </div>
           ) : (
-            <div
-              ref={descScrollRef}
-              onScroll={updateScrollFade}
-              data-project-description-scroll
-              className="overlay-scrollbar max-h-[42vh] overflow-y-auto pr-2"
-            >
-              <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                {displayProject.description}
-              </p>
+            <div className="relative">
+              <div
+                ref={descScrollRef}
+                onScroll={updateScrollFade}
+                tabIndex={0}
+                role="region"
+                aria-label="Project description"
+                data-project-description-scroll
+                className="overlay-scrollbar rounded-lg focus-visible:outline-offset-[-2px] lg:max-h-[42vh] lg:overflow-y-auto lg:pr-2"
+              >
+                <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                  {displayProject.description}
+                </p>
+              </div>
+              {showScrollFade ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-10 bg-gradient-to-t from-[var(--color-surface)] via-[var(--color-surface)]/80 to-transparent lg:block"
+                />
+              ) : null}
             </div>
           )}
 

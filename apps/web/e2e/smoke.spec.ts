@@ -230,7 +230,7 @@ test("project details overlay uses side-by-side desktop layout and stacked mobil
 }) => {
   const openFirstProject = async () => {
     const projectButton = page
-      .locator('button[aria-label^="View details for "]')
+      .locator('#projects button[aria-label^="View details for "]')
       .first();
     await expect(projectButton).toBeVisible();
     await projectButton.scrollIntoViewIfNeeded();
@@ -289,7 +289,9 @@ test("project details overlay uses side-by-side desktop layout and stacked mobil
 
   expect(mobileMediaBox).not.toBeNull();
   expect(mobileDescBox).not.toBeNull();
-  expect(mobileDescBox!.y).toBeGreaterThanOrEqual(mobileMediaBox!.y);
+  expect(mobileDescBox!.y).toBeGreaterThanOrEqual(
+    mobileMediaBox!.y + mobileMediaBox!.height - 1,
+  );
 
   const mobileOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
