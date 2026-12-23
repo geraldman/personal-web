@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildStoragePath,
   computeTargetDimensions,
+  MEDIA_PRESETS,
   validateUploadMeta,
 } from "../src/lib/media/presets.ts";
 
@@ -40,6 +41,11 @@ describe("media presets", () => {
 
     const okPdf = validateUploadMeta("profile-cv", "application/pdf", 2 * 1024 * 1024);
     assert.equal(okPdf.ok, true);
+  });
+
+  it("uses 128px maxEdge for skill-logo and link-icon presets", () => {
+    assert.equal(MEDIA_PRESETS["skill-logo"].maxEdge, 128);
+    assert.equal(MEDIA_PRESETS["link-icon"].maxEdge, 128);
   });
 
   it("builds canonical storage paths per slot", () => {

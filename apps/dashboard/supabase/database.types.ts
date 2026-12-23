@@ -327,6 +327,7 @@ export type Database = {
           detailed_about_title: string
           hero_bio: string
           hero_headline: string
+          hero_roles: string[]
           hero_status_messages: string[]
           hero_subtitle: string
           home_about_paragraphs: string[]
@@ -346,6 +347,7 @@ export type Database = {
           detailed_about_title: string
           hero_bio: string
           hero_headline: string
+          hero_roles?: string[]
           hero_status_messages?: string[]
           hero_subtitle: string
           home_about_paragraphs?: string[]
@@ -365,6 +367,7 @@ export type Database = {
           detailed_about_title?: string
           hero_bio?: string
           hero_headline?: string
+          hero_roles?: string[]
           hero_status_messages?: string[]
           hero_subtitle?: string
           home_about_paragraphs?: string[]
@@ -380,6 +383,7 @@ export type Database = {
       }
       skills: {
         Row: {
+          category: string
           color: string
           created_at: string
           icon_kind: string
@@ -392,6 +396,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          category?: string
           color?: string
           created_at?: string
           icon_kind: string
@@ -404,6 +409,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string
           color?: string
           created_at?: string
           icon_kind?: string

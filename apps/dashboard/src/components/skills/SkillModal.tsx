@@ -6,7 +6,12 @@ import {
   BUILTIN_SKILL_ICON_NAMES,
   resolveDashboardIconColor,
 } from "@/lib/builtin-icons";
-import type { SkillIconKind, SkillRow } from "@/lib/cms-types";
+import type { SkillCategorySlug, SkillIconKind, SkillRow } from "@/lib/cms-types";
+import {
+  SKILL_CATEGORY_OPTIONS,
+  isSkillCategory,
+  resolveDefaultSkillCategory,
+} from "@/lib/skill-categories";
 import { upsertSkill } from "@/lib/actions/skills";
 import { MediaUploader } from "@/components/shared/MediaUploader";
 import { Select } from "@/components/shared/Select";
@@ -34,6 +39,12 @@ export function SkillModal({
   const [key, setKey] = useState(initialSkill?.key ?? "");
   const [keyTouched, setKeyTouched] = useState(isEdit);
   const [label, setLabel] = useState(initialSkill?.label ?? "");
+  const [category, setCategory] = useState<SkillCategorySlug>(
+    isSkillCategory(initialSkill?.category)
+      ? initialSkill.category
+      : resolveDefaultSkillCategory(initialSkill?.key ?? ""),
+  );
+  const [categoryTouched, setCategoryTouched] = useState(isEdit);
   const [iconKind, setIconKind] = useState<SkillIconKind>(
     (initialSkill?.icon_kind as SkillIconKind) ?? "builtin",
   );
@@ -77,6 +88,7 @@ export function SkillModal({
         mode: isEdit ? "edit" : "create",
         key,
         label,
+        category,
         icon_kind: iconKind,
         icon_ref: iconRef,
         color,
@@ -129,8 +141,12 @@ export function SkillModal({
                 readOnly={isEdit}
                 value={key}
                 onChange={(e) => {
+                  const nextKey = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "");
                   setKeyTouched(true);
-                  setKey(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                  setKey(nextKey);
+                  if (!isEdit && !categoryTouched) {
+                    setCategory(resolveDefaultSkillCategory(nextKey));
+                  }
                 }}
                 placeholder="e.g. rust"
                 className={INPUT_CLASS}
@@ -149,18 +165,38 @@ export function SkillModal({
                   const next = e.target.value;
                   setLabel(next);
                   if (!isEdit && !keyTouched) {
-                    setKey(
-                      next
-                        .toLowerCase()
-                        .replace(/[^a-z0-9]+/g, "-")
-                        .replace(/^-+|-+$/g, ""),
-                    );
+                    const nextKey = next
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, "-")
+                      .replace(/^-+|-+$/g, "");
+                    setKey(nextKey);
+                    if (!categoryTouched) {
+                      setCategory(resolveDefaultSkillCategory(nextKey));
+                    }
                   }
                 }}
                 placeholder="e.g. Rust"
                 className={INPUT_CLASS}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+              Domain Category
+            </label>
+            <Select
+              surface="bg"
+              ariaLabel="Skill domain category"
+              value={category}
+              onChange={(val) => {
+                setCategoryTouched(true);
+                if (isSkillCategory(val)) {
+                  setCategory(val);
+                }
+              }}
+              options={[...SKILL_CATEGORY_OPTIONS]}
+            />
           </div>
 
           <div>
@@ -229,7 +265,7 @@ export function SkillModal({
               entitySlug={key || "skill"}
               value={iconRef}
               onChange={setIconRef}
-              label="Logo File (SVG <= 512 KB, or PNG/JPG -> 256px WebP)"
+              label="Logo File (SVG <= 512 KB, or PNG/JPG -> 128px WebP)"
             />
           )}
 
@@ -283,7 +319,7 @@ export function SkillModal({
                 checked={showInMarquee}
                 onChange={(e) => setShowInMarquee(e.target.checked)}
               />
-              Show in marquee
+              Show in homepage Core Stack
             </label>
 
             <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">

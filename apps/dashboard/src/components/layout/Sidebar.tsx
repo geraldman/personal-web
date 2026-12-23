@@ -13,7 +13,7 @@ const NAV_LINKS = [
   { href: "/skills", label: "Skills & Logos" },
   { href: "/certificates", label: "Certificates" },
   { href: "/about", label: "About" },
-  { href: "/links", label: "Links & Profile" },
+  { href: "/links", label: "Hero, Links & Contact" },
 ];
 
 export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {

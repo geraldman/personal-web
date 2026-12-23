@@ -9,6 +9,7 @@ import { planItemReorder } from "@/lib/reorder";
 import { validateLinkUrl, validateMediaUrl } from "@/lib/url-validation";
 import type {
   ActionResult,
+  FeaturedSlots,
   ProjectCategory,
   ProjectRow,
   ProjectStatus,
@@ -449,7 +450,7 @@ export async function reorderProject(
 }
 
 export async function saveFeaturedProjects(
-  slotIds: [string | null, string | null, string | null],
+  slotIds: FeaturedSlots,
 ): Promise<ActionResult> {
   const { supabase } = await requireOwnerClient();
 
@@ -491,7 +492,7 @@ export async function saveFeaturedProjects(
     return { ok: false, error: clearErr.message };
   }
 
-  // Phase 2: assign slots 1..3 sequentially.
+  // Phase 2: assign slots 1..6 sequentially.
   for (const assignment of plan.assignments) {
     const { error: assignErr } = await supabase
       .from("projects")

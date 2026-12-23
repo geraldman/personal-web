@@ -14,6 +14,7 @@ import {
   sanitizeLinkUrl,
   sanitizeMediaUrl,
 } from "@/lib/cms-url";
+import { resolveSkillCategory } from "@/lib/skill-categories";
 import { techIcons } from "@/lib/techIcons";
 import type {
   CertificateCategory,
@@ -45,6 +46,7 @@ function getAnonClient() {
 const FALLBACK_SITE_PROFILE: CmsSiteProfile = {
   owner_name: "Gerald",
   hero_headline: "Hi, I'm Gerald",
+  hero_roles: ["Software Engineer", "Security Engineer"],
   hero_subtitle: "Software & Security Engineer · Informatics Student.",
   hero_bio:
     "I design resilient system architecture and security tooling—from end-to-end telemetry pipelines and detection engines to hardened AI triage workflows and production web apps.",
@@ -104,6 +106,7 @@ const FALLBACK_SKILLS: CmsSkillItem[] = fallbackTechItems.map((item) => {
   return {
     key: item.key,
     label: item.label,
+    category: resolveSkillCategory(item.key),
     icon_kind: iconEntry ? "builtin" : "badge",
     icon_ref: iconEntry ? item.key : item.badge ?? item.label,
     color: iconEntry?.color ?? "var(--color-accent)",
@@ -158,9 +161,24 @@ function parseStaticStats(raw: unknown) {
 
 function mapProfileRow(row: Record<string, unknown> | null): CmsSiteProfile {
   if (!row) return FALLBACK_SITE_PROFILE;
+  const seenRoles = new Set<string>();
+  const heroRoles: string[] = [];
+  if (Array.isArray(row.hero_roles)) {
+    for (const entry of row.hero_roles) {
+      if (typeof entry !== "string") continue;
+      const trimmed = entry.trim();
+      if (!trimmed) continue;
+      const dedupeKey = trimmed.toLowerCase();
+      if (seenRoles.has(dedupeKey)) continue;
+      seenRoles.add(dedupeKey);
+      heroRoles.push(trimmed);
+    }
+  }
   return {
     owner_name: String(row.owner_name ?? FALLBACK_SITE_PROFILE.owner_name),
     hero_headline: String(row.hero_headline ?? FALLBACK_SITE_PROFILE.hero_headline),
+    hero_roles:
+      heroRoles.length > 0 ? heroRoles : FALLBACK_SITE_PROFILE.hero_roles,
     hero_subtitle: String(row.hero_subtitle ?? FALLBACK_SITE_PROFILE.hero_subtitle),
     hero_bio: String(row.hero_bio ?? FALLBACK_SITE_PROFILE.hero_bio),
     hero_status_messages: Array.isArray(row.hero_status_messages)
@@ -400,6 +418,7 @@ const fetchPublishedSkillsAndValuesCached = unstable_cache(
       return {
         key: s.key,
         label: s.label,
+        category: typeof s.category === "string" ? s.category : undefined,
         icon_kind: iconKind,
         icon_ref: iconKind === "uploaded" ? (sanitizeMediaUrl(s.icon_ref) ?? "") : s.icon_ref,
         color: s.color,

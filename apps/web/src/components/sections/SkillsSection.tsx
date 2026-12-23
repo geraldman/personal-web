@@ -122,15 +122,22 @@ export function SkillsSection({
     () => false,
   );
 
-  const filterOptions = useMemo(
-    () => buildSkillFilterOptions(skills),
+  const visibleSkills = useMemo(
+    () => skills.filter((s) => s.show_in_marquee !== false),
     [skills],
   );
 
+  const filterOptions = useMemo(
+    () => buildSkillFilterOptions(visibleSkills),
+    [visibleSkills],
+  );
+
   const filteredSkills = useMemo(() => {
-    if (activeCategory === "all") return skills;
-    return skills.filter((item) => resolveSkillCategory(item.key) === activeCategory);
-  }, [skills, activeCategory]);
+    if (activeCategory === "all") return visibleSkills;
+    return visibleSkills.filter(
+      (item) => resolveSkillCategory(item.key, item.category) === activeCategory,
+    );
+  }, [visibleSkills, activeCategory]);
 
   const projectById = useMemo(() => {
     const map = new Map<string, ProjectData>();

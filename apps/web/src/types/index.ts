@@ -107,6 +107,7 @@ export interface TimelineItem {
 }
 
 export interface CmsSkillItem extends CmsSkillMeta {
+  category?: string;
   show_in_marquee: boolean;
   relatedProjects: Array<{ id: string; title: string }>;
 }
@@ -141,6 +142,7 @@ export interface CmsStaticStats {
 export interface CmsSiteProfile {
   owner_name: string;
   hero_headline: string;
+  hero_roles?: string[];
   hero_subtitle: string;
   hero_bio: string;
   hero_status_messages: string[];
