@@ -21,8 +21,8 @@ export interface AboutProfileInput {
   home_about_paragraphs: string[];
   detailed_about_title: string;
   detailed_about_paragraphs: string[];
-  portrait_url: string;
-  static_stats: StaticStats;
+  portrait_url?: string;
+  static_stats?: StaticStats;
 }
 
 export async function updateAboutProfile(
@@ -32,52 +32,77 @@ export async function updateAboutProfile(
 
   const homeTitle = input.home_about_title.trim();
   const detailedTitle = input.detailed_about_title.trim();
-  const portraitUrl = input.portrait_url.trim();
   const homeParas = input.home_about_paragraphs.map((p) => p.trim()).filter(Boolean);
   const detailedParas = input.detailed_about_paragraphs.map((p) => p.trim()).filter(Boolean);
 
-  if (!homeTitle || !detailedTitle || !portraitUrl) {
-    return { ok: false, error: "Titles and portrait URL are required." };
+  if (!homeTitle || !detailedTitle) {
+    return { ok: false, error: "Titles are required." };
   }
 
-  const validatedPortrait = validateMediaUrl(portraitUrl, "Portrait URL");
-  if (!validatedPortrait.ok) {
-    return { ok: false, error: validatedPortrait.error };
-  }
-  const safePortraitUrl = validatedPortrait.value;
-  if (!safePortraitUrl) {
-    return { ok: false, error: "Portrait URL is required." };
+  const updatePayload: {
+    home_about_title: string;
+    home_about_paragraphs: string[];
+    detailed_about_title: string;
+    detailed_about_paragraphs: string[];
+    portrait_url?: string;
+    static_stats?: StaticStats;
+  } = {
+    home_about_title: homeTitle,
+    home_about_paragraphs: homeParas,
+    detailed_about_title: detailedTitle,
+    detailed_about_paragraphs: detailedParas,
+  };
+
+  let existingPortraitUrl: string | null | undefined;
+  let safePortraitUrl: string | undefined;
+
+  if (input.portrait_url !== undefined) {
+    const portraitUrl = input.portrait_url.trim();
+    if (!portraitUrl) {
+      return { ok: false, error: "Portrait URL is required." };
+    }
+
+    const validatedPortrait = validateMediaUrl(portraitUrl, "Portrait URL");
+    if (!validatedPortrait.ok) {
+      return { ok: false, error: validatedPortrait.error };
+    }
+    if (!validatedPortrait.value) {
+      return { ok: false, error: "Portrait URL is required." };
+    }
+    safePortraitUrl = validatedPortrait.value;
+
+    const { data: existing } = await supabase
+      .from("site_profile")
+      .select("portrait_url")
+      .eq("id", "main")
+      .maybeSingle();
+
+    existingPortraitUrl = existing?.portrait_url;
+    updatePayload.portrait_url = safePortraitUrl;
   }
 
-  const { data: existing } = await supabase
-    .from("site_profile")
-    .select("portrait_url")
-    .eq("id", "main")
-    .maybeSingle();
+  if (input.static_stats !== undefined) {
+    updatePayload.static_stats = {
+      projects_label: input.static_stats.projects_label.trim() || "7+",
+      years_count: Number.isFinite(input.static_stats.years_count)
+        ? input.static_stats.years_count
+        : 2,
+      uptime_label: input.static_stats.uptime_label.trim() || "99%",
+    };
+  }
 
   const { error } = await supabase
     .from("site_profile")
-    .update({
-      home_about_title: homeTitle,
-      home_about_paragraphs: homeParas,
-      detailed_about_title: detailedTitle,
-      detailed_about_paragraphs: detailedParas,
-      portrait_url: safePortraitUrl,
-      static_stats: {
-        projects_label: input.static_stats.projects_label.trim() || "7+",
-        years_count: Number.isFinite(input.static_stats.years_count)
-          ? input.static_stats.years_count
-          : 2,
-        uptime_label: input.static_stats.uptime_label.trim() || "99%",
-      },
-    })
+    .update(updatePayload)
     .eq("id", "main");
 
   if (error) {
     return { ok: false, error: error.message };
   }
 
-  await deleteReplacedStorageAsset(supabase, existing?.portrait_url, safePortraitUrl);
+  if (safePortraitUrl !== undefined) {
+    await deleteReplacedStorageAsset(supabase, existingPortraitUrl, safePortraitUrl);
+  }
 
   revalidatePath("/about");
   revalidatePath("/");

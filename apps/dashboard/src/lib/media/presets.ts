@@ -44,8 +44,8 @@ export const MEDIA_PRESETS: Record<MediaSlot, MediaPreset> = {
   },
   "skill-logo": {
     kind: "raster-or-svg",
-    maxEdge: 256,
-    quality: 0.9,
+    maxEdge: 128,
+    quality: 0.85,
     allowedMimes: ["image/webp", "image/svg+xml"],
     maxBytes: 5 * MB,
     svgMaxBytes: 512 * KB,
@@ -75,8 +75,8 @@ export const MEDIA_PRESETS: Record<MediaSlot, MediaPreset> = {
   },
   "link-icon": {
     kind: "raster-or-svg",
-    maxEdge: 256,
-    quality: 0.9,
+    maxEdge: 128,
+    quality: 0.85,
     allowedMimes: ["image/webp", "image/svg+xml"],
     maxBytes: 5 * MB,
     svgMaxBytes: 512 * KB,
