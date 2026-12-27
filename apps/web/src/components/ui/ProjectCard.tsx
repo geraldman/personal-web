@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProjectData } from "@/types";
 import { ImageWithSkeleton } from "@/components/ui/ImageWithSkeleton";
 import { TechIcon } from "@/components/ui/TechIcon";
@@ -22,10 +22,13 @@ const statusDotStyle: Record<ProjectData["status"], string> = {
 };
 
 export function ProjectCard({ project, eagerImage = false, onOpenDetails }: ProjectCardProps) {
+  const mediaContainerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
+  const videoPlaying = Boolean(project.previewVideo && playingVideoUrl === project.previewVideo);
   const shownStack = project.stack.slice(0, 5);
   const hiddenCount = project.stack.length > 5 ? project.stack.length - 5 : 0;
-  const hasHoverMedia = Boolean(project.previewVideo || project.previewGif);
+  const hasHoverGif = Boolean(project.previewGif && !project.previewVideo);
   const primaryImage = project.previewImage ?? project.previewImages?.[0];
   const hasLinks = Boolean(
     project.githubUrl || project.liveUrl || project.writeupUrl || project.devpostUrl,
@@ -35,32 +38,64 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
     onOpenDetails?.(project);
   };
 
-  const handlePreviewStart = () => {
-    if (!project.previewVideo || !videoRef.current) {
+  useEffect(() => {
+    const video = videoRef.current;
+    const container = mediaContainerRef.current;
+    if (!project.previewVideo || !video || !container) {
       return;
     }
 
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
+    const reducedMotionQuery =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+
+    let isVisible = false;
+
+    const syncPlayback = () => {
+      if (reducedMotionQuery?.matches || document.hidden || !isVisible) {
+        video.pause();
+        return;
+      }
+
+      video.muted = true;
+      void video.play().catch(() => {
+        // Static preview remains visible if browser autoplay is blocked.
+      });
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              const latest = entries[entries.length - 1];
+              isVisible = Boolean(latest?.isIntersecting);
+              syncPlayback();
+            },
+            { threshold: 0.35 },
+          )
+        : null;
+
+    if (observer) {
+      observer.observe(container);
+    } else {
+      isVisible = true;
+      syncPlayback();
     }
 
-    videoRef.current.currentTime = 0;
-    void videoRef.current.play().catch(() => {
-      // Static preview remains visible if playback is blocked.
-    });
-  };
+    const handleVisibilityChange = () => syncPlayback();
+    const handleMotionChange = () => syncPlayback();
 
-  const handlePreviewStop = () => {
-    if (!project.previewVideo || !videoRef.current) {
-      return;
-    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    reducedMotionQuery?.addEventListener("change", handleMotionChange);
 
-    videoRef.current.pause();
-    videoRef.current.currentTime = 0;
-  };
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      reducedMotionQuery?.removeEventListener("change", handleMotionChange);
+      video.pause();
+    };
+  }, [project.previewVideo]);
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl apple-surface transition-[border-color,background-color] duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]">
@@ -74,11 +109,8 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
         aria-label={`View details for ${project.title}`}
       >
         <div
+          ref={mediaContainerRef}
           className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)]"
-          onMouseEnter={handlePreviewStart}
-          onMouseLeave={handlePreviewStop}
-          onFocus={handlePreviewStart}
-          onBlur={handlePreviewStop}
         >
           <div className="relative h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:group-hover:scale-[1.03]">
             {primaryImage ? (
@@ -90,7 +122,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
                 sizes="(min-width: 1024px) 41vw, (min-width: 640px) 54vw, 84vw"
                 className={cn(
                   "object-cover object-center",
-                  hasHoverMedia &&
+                  hasHoverGif &&
                     "motion-safe:group-hover:opacity-0 motion-safe:group-focus-within:opacity-0",
                 )}
               />
@@ -100,7 +132,7 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
               </div>
             )}
 
-            {project.previewGif && !project.previewVideo ? (
+            {hasHoverGif && project.previewGif ? (
               <Image
                 src={project.previewGif}
                 alt={`${project.title} animated preview`}
@@ -113,13 +145,19 @@ export function ProjectCard({ project, eagerImage = false, onOpenDetails }: Proj
 
             {project.previewVideo ? (
               <video
+                key={project.previewVideo}
                 ref={videoRef}
                 muted
                 loop
                 playsInline
                 preload="metadata"
                 poster={primaryImage}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 motion-safe:group-hover:opacity-100 motion-safe:group-focus-within:opacity-100"
+                onPlaying={() => setPlayingVideoUrl(project.previewVideo ?? null)}
+                onPause={() => setPlayingVideoUrl(null)}
+                className={cn(
+                  "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300",
+                  videoPlaying ? "opacity-100" : "opacity-0",
+                )}
               >
                 <source
                   src={project.previewVideo}
