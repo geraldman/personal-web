@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { ProjectForm } from "@/components/projects/ProjectForm";
+import { NavLinkSpinner } from "@/components/shared/Spinner";
 
 export default async function EditProjectPage({
   params,
@@ -48,9 +49,10 @@ export default async function EditProjectPage({
         </div>
         <Link
           href="/projects"
-          className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
         >
-          ← Back to Projects
+          <span>← Back to Projects</span>
+          <NavLinkSpinner size="xs" />
         </Link>
       </div>
 

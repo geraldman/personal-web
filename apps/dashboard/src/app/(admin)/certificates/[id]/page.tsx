@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { CertificateForm } from "@/components/certificates/CertificateForm";
+import { NavLinkSpinner } from "@/components/shared/Spinner";
 
 export default async function EditCertificatePage({
   params,
@@ -41,9 +42,10 @@ export default async function EditCertificatePage({
         </div>
         <Link
           href="/certificates"
-          className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
         >
-          ← Back to Certificates
+          <span>← Back to Certificates</span>
+          <NavLinkSpinner size="xs" />
         </Link>
       </div>
 

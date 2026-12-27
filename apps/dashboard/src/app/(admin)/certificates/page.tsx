@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { CategoriesManager } from "@/components/shared/CategoriesManager";
 import { CertificatesTable } from "@/components/certificates/CertificatesTable";
+import { NavLinkSpinner } from "@/components/shared/Spinner";
 
 export default async function CertificatesPage() {
   const { supabase } = await requireOwnerClient();
@@ -43,9 +44,10 @@ export default async function CertificatesPage() {
 
         <Link
           href="/certificates/new"
-          className="flex min-h-[42px] items-center rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
         >
-          + New Certificate
+          <span>+ New Certificate</span>
+          <NavLinkSpinner size="xs" />
         </Link>
       </div>
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { syncAllLiveSite } from "@/lib/actions/sync";
+import { Spinner } from "@/components/shared/Spinner";
 
 interface RevalidateBannerProps {
   warning: string | null;
@@ -71,9 +72,10 @@ export function RevalidateBanner({ warning, onDismiss }: RevalidateBannerProps) 
             type="button"
             disabled={retrying}
             onClick={handleRetry}
-            className="min-h-[36px] rounded-md border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] disabled:opacity-50"
           >
-            {retrying ? "Syncing..." : "Retry Sync"}
+            {retrying && <Spinner size="xs" />}
+            <span>{retrying ? "Syncing..." : "Retry Sync"}</span>
           </button>
         )}
         {onDismiss && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { buildCategoryLabelMap, getCategoryLabel } from "@/lib/categories";
 import { StatTile } from "@/components/shared/StatTile";
+import { NavLinkSpinner } from "@/components/shared/Spinner";
 import { SyncSiteButton } from "@/components/layout/SyncSiteButton";
 
 export default async function OverviewPage() {
@@ -116,9 +117,10 @@ export default async function OverviewPage() {
           </h2>
           <Link
             href="/projects"
-            className="text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           >
-            Manage →
+            <span>Manage →</span>
+            <NavLinkSpinner size="xs" />
           </Link>
         </div>
 
@@ -142,8 +144,11 @@ export default async function OverviewPage() {
                     {p.title}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-[var(--color-text-secondary)]">
-                  {getCategoryLabel(categoryLabels, p.category)} · {p.status}
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-[var(--color-text-secondary)]">
+                  <span>
+                    {getCategoryLabel(categoryLabels, p.category)} · {p.status}
+                  </span>
+                  <NavLinkSpinner size="xs" />
                 </span>
               </Link>
             ))}
@@ -169,8 +174,9 @@ export default async function OverviewPage() {
                 className="flex items-center justify-between rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-2.5 text-sm hover:border-[var(--color-border-hover)]"
               >
                 <span className="text-[var(--color-text-primary)]">{item.title}</span>
-                <span className="font-mono text-xs text-[var(--color-warning)]">
-                  {item.kind} · Draft
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-[var(--color-warning)]">
+                  <span>{item.kind} · Draft</span>
+                  <NavLinkSpinner size="xs" className="text-[var(--color-text-secondary)]" />
                 </span>
               </Link>
             ))}

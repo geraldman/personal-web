@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { AboutSectionEditor } from "@/components/about/AboutSectionEditor";
 import { AboutSectionItemsEditor } from "@/components/about/AboutSectionItemsEditor";
+import { NavLinkSpinner } from "@/components/shared/Spinner";
 
 export default async function AboutSectionDetailPage({
   params,
@@ -40,9 +41,10 @@ export default async function AboutSectionDetailPage({
 
         <Link
           href="/about"
-          className="text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
         >
-          ← Back to About
+          <span>← Back to About</span>
+          <NavLinkSpinner size="xs" />
         </Link>
       </div>
 

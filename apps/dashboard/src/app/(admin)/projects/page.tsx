@@ -3,6 +3,7 @@ import { requireOwnerClient } from "@/lib/supabase/require-owner";
 import { CategoriesManager } from "@/components/shared/CategoriesManager";
 import { FeaturedPanel } from "@/components/projects/FeaturedPanel";
 import { ProjectsTable } from "@/components/projects/ProjectsTable";
+import { NavLinkSpinner } from "@/components/shared/Spinner";
 
 export default async function ProjectsPage() {
   const { supabase } = await requireOwnerClient();
@@ -44,9 +45,10 @@ export default async function ProjectsPage() {
 
         <Link
           href="/projects/new"
-          className="flex min-h-[42px] items-center rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
         >
-          + New Project
+          <span>+ New Project</span>
+          <NavLinkSpinner size="xs" />
         </Link>
       </div>
 

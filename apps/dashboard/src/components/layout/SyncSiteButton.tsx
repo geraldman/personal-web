@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { syncAllLiveSite } from "@/lib/actions/sync";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Spinner } from "@/components/shared/Spinner";
 
 export function SyncSiteButton() {
   const [syncing, setSyncing] = useState(false);
@@ -36,9 +37,10 @@ export function SyncSiteButton() {
           type="button"
           disabled={syncing}
           onClick={handleSync}
-          className="min-h-[42px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
+          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
         >
-          {syncing ? "Syncing..." : "Sync Live Site"}
+          {syncing && <Spinner size="xs" />}
+          <span>{syncing ? "Syncing..." : "Sync Live Site"}</span>
         </button>
         {syncedMsg && (
           <span className="text-xs text-[var(--color-success)]">{syncedMsg}</span>

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { syncAllLiveSite } from "@/lib/actions/sync";
+import { NavLinkSpinner, Spinner } from "@/components/shared/Spinner";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -20,13 +21,19 @@ export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [syncing, setSyncing] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [syncMessage, setSyncMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/auth/login");
-    router.refresh();
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.push("/auth/login");
+      router.refresh();
+    } catch {
+      setSigningOut(false);
+    }
   }
 
   async function handleSyncAll() {
@@ -68,13 +75,14 @@ export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "flex min-h-[44px] items-center rounded-md px-3 text-sm transition-colors",
+                  "flex min-h-[44px] items-center justify-between gap-2 rounded-md px-3 text-sm transition-colors",
                   active
                     ? "bg-[var(--color-surface-hover)] font-medium text-[var(--color-text-primary)]"
                     : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]",
                 )}
               >
-                {link.label}
+                <span>{link.label}</span>
+                <NavLinkSpinner size="xs" className="text-[var(--color-text-secondary)]" />
               </Link>
             );
           })}
@@ -86,9 +94,10 @@ export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
           type="button"
           disabled={syncing}
           onClick={handleSyncAll}
-          className="min-h-[44px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] disabled:opacity-50"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)] disabled:opacity-50"
         >
-          {syncing ? "Syncing..." : "Sync Live Site"}
+          {syncing && <Spinner size="xs" />}
+          <span>{syncing ? "Syncing..." : "Sync Live Site"}</span>
         </button>
 
         {syncMessage && (
@@ -115,10 +124,12 @@ export function Sidebar({ liveSiteUrl }: { liveSiteUrl: string }) {
 
         <button
           type="button"
+          disabled={signingOut}
           onClick={handleSignOut}
-          className="min-h-[44px] w-full rounded-md border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
         >
-          Sign out
+          {signingOut && <Spinner size="xs" />}
+          <span>{signingOut ? "Signing out..." : "Sign out"}</span>
         </button>
       </div>
     </aside>
