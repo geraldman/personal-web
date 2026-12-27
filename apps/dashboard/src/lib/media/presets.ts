@@ -12,6 +12,7 @@ export interface MediaPreset {
   kind: "raster" | "raster-or-svg" | "gif" | "video" | "pdf";
   maxEdge?: number;
   quality?: number;
+  cropAspect?: number;
   allowedMimes: readonly string[];
   maxBytes: number;
   svgMaxBytes?: number;
@@ -26,6 +27,7 @@ export const MEDIA_PRESETS: Record<MediaSlot, MediaPreset> = {
     kind: "raster",
     maxEdge: 1920,
     quality: 0.82,
+    cropAspect: 16 / 10,
     allowedMimes: ["image/webp"],
     maxBytes: 5 * MB,
     acceptAttr: "image/png,image/jpeg,image/webp,image/bmp",
@@ -55,6 +57,7 @@ export const MEDIA_PRESETS: Record<MediaSlot, MediaPreset> = {
     kind: "raster",
     maxEdge: 1600,
     quality: 0.85,
+    cropAspect: 16 / 10,
     allowedMimes: ["image/webp"],
     maxBytes: 5 * MB,
     acceptAttr: "image/png,image/jpeg,image/webp,image/bmp",
