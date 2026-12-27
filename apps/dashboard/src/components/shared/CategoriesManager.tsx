@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/categories";
 import { slugifyCategoryLabel } from "@/lib/categories";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Spinner } from "@/components/shared/Spinner";
 
 interface CategoriesManagerProps {
   scope: CategoryScope;
@@ -87,7 +88,7 @@ export function CategoriesManager({
   }
 
   async function handleReorder(slug: string, direction: "up" | "down") {
-    setBusyKey(`reorder:${slug}`);
+    setBusyKey(`reorder-${direction}:${slug}`);
     setError(null);
     setFeedback(null);
     try {
@@ -253,18 +254,18 @@ export function CategoriesManager({
                               aria-label={`Move ${cat.label} up`}
                               disabled={busyKey !== null || idx === 0}
                               onClick={() => handleReorder(cat.slug, "up")}
-                              className="min-h-[40px] min-w-[40px] rounded border border-[var(--color-border)] px-2 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] disabled:opacity-30"
+                              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded border border-[var(--color-border)] px-2 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] disabled:opacity-30"
                             >
-                              ↑
+                              {busyKey === `reorder-up:${cat.slug}` ? <Spinner size="xs" /> : "↑"}
                             </button>
                             <button
                               type="button"
                               aria-label={`Move ${cat.label} down`}
                               disabled={busyKey !== null || idx === categories.length - 1}
                               onClick={() => handleReorder(cat.slug, "down")}
-                              className="min-h-[40px] min-w-[40px] rounded border border-[var(--color-border)] px-2 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] disabled:opacity-30"
+                              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded border border-[var(--color-border)] px-2 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] disabled:opacity-30"
                             >
-                              ↓
+                              {busyKey === `reorder-down:${cat.slug}` ? <Spinner size="xs" /> : "↓"}
                             </button>
                           </div>
                         </td>
@@ -295,9 +296,10 @@ export function CategoriesManager({
                               <button
                                 type="submit"
                                 disabled={busyKey !== null}
-                                className="min-h-[40px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-3 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+                                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-3 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
                               >
-                                {busyKey === `rename:${cat.slug}` ? "Saving..." : "Save"}
+                                {busyKey === `rename:${cat.slug}` && <Spinner size="xs" />}
+                                <span>{busyKey === `rename:${cat.slug}` ? "Saving..." : "Save"}</span>
                               </button>
                               <button
                                 type="button"
@@ -339,9 +341,10 @@ export function CategoriesManager({
                               disabled={busyKey !== null || Boolean(deleteBlockedReason)}
                               title={deleteBlockedReason ?? `Delete "${cat.label}"`}
                               onClick={() => handleDelete(cat)}
-                              className="min-h-[40px] rounded border border-[var(--color-border)] px-3 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-40"
+                              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded border border-[var(--color-border)] px-3 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-40"
                             >
-                              Delete
+                              {busyKey === `delete:${cat.slug}` && <Spinner size="xs" />}
+                              <span>Delete</span>
                             </button>
                           </div>
                         </td>
@@ -409,9 +412,10 @@ export function CategoriesManager({
               <button
                 type="submit"
                 disabled={busyKey !== null}
-                className="min-h-[40px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
               >
-                {busyKey === "add" ? "Adding..." : "Add Category"}
+                {busyKey === "add" && <Spinner size="xs" />}
+                <span>{busyKey === "add" ? "Adding..." : "Add Category"}</span>
               </button>
             </div>
           </form>

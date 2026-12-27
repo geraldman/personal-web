@@ -7,6 +7,7 @@ import { buildCategoryLabelMap, getCategoryLabel } from "@/lib/categories";
 import { saveFeaturedProjects } from "@/lib/actions/projects";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
+import { Spinner } from "@/components/shared/Spinner";
 
 type FeaturedSlotValues = [string, string, string, string, string, string];
 
@@ -94,9 +95,10 @@ export function FeaturedPanel({
           type="button"
           disabled={saving}
           onClick={handleSave}
-          className="min-h-[40px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save Featured"}
+          {saving && <Spinner size="xs" />}
+          <span>{saving ? "Saving..." : "Save Featured"}</span>
         </button>
       </div>
 

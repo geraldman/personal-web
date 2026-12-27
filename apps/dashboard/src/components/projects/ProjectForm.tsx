@@ -20,6 +20,7 @@ import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { GalleryUploader } from "@/components/projects/GalleryUploader";
 import { StackPicker } from "@/components/projects/StackPicker";
 import { Select } from "@/components/shared/Select";
+import { Spinner } from "@/components/shared/Spinner";
 
 interface ProjectFormProps {
   mode: "create" | "edit";
@@ -70,10 +71,11 @@ export function ProjectForm({
   );
   const [isPublished, setIsPublished] = useState(initialProject?.is_published ?? false);
 
-  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const busy = submitting !== null;
 
   const categoryOptions = categories.map((c) => ({ value: c.slug, label: c.label }));
   if (
@@ -92,7 +94,7 @@ export function ProjectForm({
       setError("Create a category on /projects#categories before saving.");
       return;
     }
-    setSaving(true);
+    setSubmitting("save");
     setError(null);
     setSavedMsg(null);
 
@@ -134,14 +136,14 @@ export function ProjectForm({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save project.");
     } finally {
-      setSaving(false);
+      setSubmitting(null);
     }
   }
 
   async function handleDelete() {
     if (!initialProject) return;
     if (!window.confirm(`Delete project "${initialProject.title}" permanently?`)) return;
-    setSaving(true);
+    setSubmitting("delete");
     setError(null);
     try {
       const res = await deleteProject(initialProject.id);
@@ -154,7 +156,7 @@ export function ProjectForm({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete project.");
     } finally {
-      setSaving(false);
+      setSubmitting(null);
     }
   }
 
@@ -292,7 +294,7 @@ export function ProjectForm({
         entitySlug={id || "project"}
         value={previewVideo}
         onChange={setPreviewVideo}
-        label="Hover Video (Optional MP4/WebM, max 20 MB)"
+        label="Preview Video (Optional MP4/WebM, autoplays when visible, max 20 MB)"
       />
 
       <GalleryUploader
@@ -384,11 +386,12 @@ export function ProjectForm({
         {isEdit ? (
           <button
             type="button"
-            disabled={saving}
+            disabled={busy}
             onClick={handleDelete}
-            className="min-h-[42px] rounded-md border border-[var(--color-border)] px-4 text-sm text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[var(--color-border)] px-4 text-sm text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
           >
-            Delete Project
+            {submitting === "delete" && <Spinner size="xs" />}
+            <span>{submitting === "delete" ? "Deleting..." : "Delete Project"}</span>
           </button>
         ) : (
           <span />
@@ -396,10 +399,11 @@ export function ProjectForm({
 
         <button
           type="submit"
-          disabled={saving || categories.length === 0}
-          className="min-h-[42px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+          disabled={busy || categories.length === 0}
+          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
         >
-          {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Project"}
+          {submitting === "save" && <Spinner size="xs" />}
+          <span>{submitting === "save" ? "Saving..." : isEdit ? "Save Changes" : "Create Project"}</span>
         </button>
       </div>
     </form>

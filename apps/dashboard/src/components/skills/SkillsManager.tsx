@@ -19,6 +19,7 @@ import {
   toggleSkillPublished,
 } from "@/lib/actions/skills";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Spinner } from "@/components/shared/Spinner";
 import { SkillModal } from "@/components/skills/SkillModal";
 
 interface SkillsManagerProps {
@@ -60,7 +61,7 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
   const [editingSkill, setEditingSkill] = useState<SkillRow | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ key: string; kind: string } | null>(null);
   const [activeCategory, setActiveCategory] = useState<"all" | SkillCategorySlug>("all");
 
   const nextSortOrder =
@@ -80,8 +81,12 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
       })
     : skills;
 
-  async function handleAction(key: string, fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>) {
-    setBusyKey(key);
+  async function handleAction(
+    key: string,
+    kind: string,
+    fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
+  ) {
+    setBusyAction({ key, kind });
     setError(null);
     try {
       const res = await fn();
@@ -94,7 +99,7 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
-      setBusyKey(null);
+      setBusyAction(null);
     }
   }
 
@@ -199,7 +204,8 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
             ) : (
               filteredSkills.map((skill, idx) => {
                 const count = projectCounts[skill.key] ?? 0;
-                const busy = busyKey === skill.key;
+                const busy = busyAction?.key === skill.key;
+                const actionKind = busy ? busyAction.kind : null;
 
                 return (
                   <tr
@@ -211,20 +217,20 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
                         <button
                           type="button"
                           disabled={busy || isFiltered || idx === 0}
-                          onClick={() => handleAction(skill.key, () => reorderSkill(skill.key, "up"))}
-                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          onClick={() => handleAction(skill.key, "up", () => reorderSkill(skill.key, "up"))}
+                          className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                           aria-label={`Move ${skill.label} up`}
                         >
-                          ↑
+                          {actionKind === "up" ? <Spinner size="xs" /> : "↑"}
                         </button>
                         <button
                           type="button"
                           disabled={busy || isFiltered || idx === filteredSkills.length - 1}
-                          onClick={() => handleAction(skill.key, () => reorderSkill(skill.key, "down"))}
-                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          onClick={() => handleAction(skill.key, "down", () => reorderSkill(skill.key, "down"))}
+                          className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                           aria-label={`Move ${skill.label} down`}
                         >
-                          ↓
+                          {actionKind === "down" ? <Spinner size="xs" /> : "↓"}
                         </button>
                       </div>
                     </td>
@@ -253,17 +259,18 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          handleAction(skill.key, () =>
+                          handleAction(skill.key, "marquee", () =>
                             toggleSkillMarquee(skill.key, !skill.show_in_marquee),
                           )
                         }
-                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                           skill.show_in_marquee
                             ? "border-[var(--color-border-hover)] text-[var(--color-text-primary)]"
                             : "border-[var(--color-border)] text-[var(--color-text-muted)]"
                         }`}
                       >
-                        {skill.show_in_marquee ? "Visible" : "Hidden"}
+                        {actionKind === "marquee" && <Spinner size="xs" />}
+                        <span>{skill.show_in_marquee ? "Visible" : "Hidden"}</span>
                       </button>
                     </td>
                     <td className="p-3">
@@ -271,17 +278,18 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          handleAction(skill.key, () =>
+                          handleAction(skill.key, "toggle", () =>
                             toggleSkillPublished(skill.key, !skill.is_published),
                           )
                         }
-                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                           skill.is_published
                             ? "border-[var(--color-success)] text-[var(--color-success)]"
                             : "border-[var(--color-warning)] text-[var(--color-warning)]"
                         }`}
                       >
-                        {skill.is_published ? "Live" : "Draft"}
+                        {actionKind === "toggle" && <Spinner size="xs" />}
+                        <span>{skill.is_published ? "Live" : "Draft"}</span>
                       </button>
                     </td>
                     <td className="p-3 text-right">
@@ -301,12 +309,13 @@ export function SkillsManager({ skills, projectCounts }: SkillsManagerProps) {
                           disabled={busy}
                           onClick={() => {
                             if (window.confirm(`Delete skill "${skill.label}"?`)) {
-                              void handleAction(skill.key, () => deleteSkill(skill.key));
+                              void handleAction(skill.key, "delete", () => deleteSkill(skill.key));
                             }
                           }}
-                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
                         >
-                          Delete
+                          {actionKind === "delete" && <Spinner size="xs" />}
+                          <span>Delete</span>
                         </button>
                       </div>
                     </td>

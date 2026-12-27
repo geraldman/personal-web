@@ -11,6 +11,7 @@ import {
   updateAboutSectionItem,
 } from "@/lib/actions/about";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Spinner } from "@/components/shared/Spinner";
 
 interface AboutSectionItemsEditorProps {
   sectionId: string;
@@ -34,7 +35,7 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
   const [sortOrder, setSortOrder] = useState(1);
   const [isPublished, setIsPublished] = useState(true);
 
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ id: string; kind: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
@@ -66,7 +67,7 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
 
   async function handleSaveItem(e: React.FormEvent) {
     e.preventDefault();
-    setBusyId("form");
+    setBusyAction({ id: "form", kind: "save" });
     setError(null);
     try {
       const highlights = highlightsText
@@ -107,15 +108,16 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
       setShowForm(false);
       router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
   async function runAction(
     id: string,
+    kind: string,
     fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
   ) {
-    setBusyId(id);
+    setBusyAction({ id, kind });
     setError(null);
     try {
       const res = await fn();
@@ -126,7 +128,7 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
@@ -260,10 +262,11 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
             </button>
             <button
               type="submit"
-              disabled={busyId === "form"}
-              className="min-h-[38px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+              disabled={busyAction?.id === "form"}
+              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
             >
-              {busyId === "form" ? "Saving..." : editing ? "Update Item" : "Create Item"}
+              {busyAction?.id === "form" && <Spinner size="xs" />}
+              <span>{busyAction?.id === "form" ? "Saving..." : editing ? "Update Item" : "Create Item"}</span>
             </button>
           </div>
         </form>
@@ -273,7 +276,8 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
 
       <div className="space-y-2">
         {items.map((item, idx) => {
-          const busy = busyId === item.id;
+          const busy = busyAction?.id === item.id;
+          const actionKind = busy ? busyAction.kind : null;
           return (
             <div
               key={item.id}
@@ -285,21 +289,21 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
                     type="button"
                     disabled={busy || idx === 0}
                     onClick={() =>
-                      runAction(item.id, () => reorderAboutSectionItem(item.id, sectionId, "up"))
+                      runAction(item.id, "up", () => reorderAboutSectionItem(item.id, sectionId, "up"))
                     }
-                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                    className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                   >
-                    ↑
+                    {actionKind === "up" ? <Spinner size="xs" /> : "↑"}
                   </button>
                   <button
                     type="button"
                     disabled={busy || idx === items.length - 1}
                     onClick={() =>
-                      runAction(item.id, () => reorderAboutSectionItem(item.id, sectionId, "down"))
+                      runAction(item.id, "down", () => reorderAboutSectionItem(item.id, sectionId, "down"))
                     }
-                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                    className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                   >
-                    ↓
+                    {actionKind === "down" ? <Spinner size="xs" /> : "↓"}
                   </button>
                 </div>
 
@@ -316,17 +320,18 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
                   type="button"
                   disabled={busy}
                   onClick={() =>
-                    runAction(item.id, () =>
+                    runAction(item.id, "toggle", () =>
                       toggleAboutSectionItemPublished(item.id, sectionId, !item.is_published),
                     )
                   }
-                  className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                     item.is_published
                       ? "border-[var(--color-success)] text-[var(--color-success)]"
                       : "border-[var(--color-warning)] text-[var(--color-warning)]"
                   }`}
                 >
-                  {item.is_published ? "Live" : "Draft"}
+                  {actionKind === "toggle" && <Spinner size="xs" />}
+                  <span>{item.is_published ? "Live" : "Draft"}</span>
                 </button>
                 <button
                   type="button"
@@ -340,12 +345,13 @@ export function AboutSectionItemsEditor({ sectionId, items }: AboutSectionItemsE
                   disabled={busy}
                   onClick={() => {
                     if (window.confirm(`Delete item "${item.title}"?`)) {
-                      void runAction(item.id, () => deleteAboutSectionItem(item.id, sectionId));
+                      void runAction(item.id, "delete", () => deleteAboutSectionItem(item.id, sectionId));
                     }
                   }}
-                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
                 >
-                  Delete
+                  {actionKind === "delete" && <Spinner size="xs" />}
+                  <span>Delete</span>
                 </button>
               </div>
             </div>

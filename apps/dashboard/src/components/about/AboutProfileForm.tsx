@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { SiteProfileRow } from "@/lib/cms-types";
 import { updateAboutProfile } from "@/lib/actions/about";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Spinner } from "@/components/shared/Spinner";
 
 const INPUT_CLASS =
   "min-h-[44px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus-visible:border-[var(--color-border-hover)]";
@@ -172,9 +173,10 @@ export function AboutProfileForm({ profile }: { profile: SiteProfileRow }) {
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-border-hover)]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-border-hover)]"
         >
-          {saving ? "Saving…" : "Save Profile"}
+          {saving && <Spinner size="xs" />}
+          <span>{saving ? "Saving…" : "Save Profile"}</span>
         </button>
       </div>
     </form>

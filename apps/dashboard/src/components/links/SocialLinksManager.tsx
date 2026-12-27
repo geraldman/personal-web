@@ -16,6 +16,7 @@ import {
 import { MediaUploader } from "@/components/shared/MediaUploader";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
+import { Spinner } from "@/components/shared/Spinner";
 
 const INPUT_CLASS =
   "min-h-[40px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]";
@@ -33,7 +34,7 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
   const [sortOrder, setSortOrder] = useState(1);
   const [isPublished, setIsPublished] = useState(true);
 
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ id: string; kind: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
@@ -63,7 +64,7 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setBusyId("form");
+    setBusyAction({ id: "form", kind: "save" });
     setError(null);
     try {
       const res = await upsertSocialLink({
@@ -84,15 +85,16 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
       setShowForm(false);
       router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
   async function runAction(
     id: string,
+    kind: string,
     fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
   ) {
-    setBusyId(id);
+    setBusyAction({ id, kind });
     setError(null);
     try {
       const res = await fn();
@@ -103,7 +105,7 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
@@ -269,10 +271,11 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
             </button>
             <button
               type="submit"
-              disabled={busyId === "form"}
-              className="min-h-[38px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+              disabled={busyAction?.id === "form"}
+              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-xs font-medium text-[var(--color-text-primary)] disabled:opacity-50"
             >
-              {busyId === "form" ? "Saving..." : editing ? "Update Link" : "Save Link"}
+              {busyAction?.id === "form" && <Spinner size="xs" />}
+              <span>{busyAction?.id === "form" ? "Saving..." : editing ? "Update Link" : "Save Link"}</span>
             </button>
           </div>
         </form>
@@ -282,7 +285,8 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
 
       <div className="space-y-2">
         {links.map((link, idx) => {
-          const busy = busyId === link.id;
+          const busy = busyAction?.id === link.id;
+          const actionKind = busy ? busyAction.kind : null;
           const BuiltinIcon = BUILTIN_SOCIAL_ICONS[link.icon_ref];
           return (
             <div
@@ -294,18 +298,18 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
                   <button
                     type="button"
                     disabled={busy || idx === 0}
-                    onClick={() => runAction(link.id, () => reorderSocialLink(link.id, "up"))}
-                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                    onClick={() => runAction(link.id, "up", () => reorderSocialLink(link.id, "up"))}
+                    className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                   >
-                    ↑
+                    {actionKind === "up" ? <Spinner size="xs" /> : "↑"}
                   </button>
                   <button
                     type="button"
                     disabled={busy || idx === links.length - 1}
-                    onClick={() => runAction(link.id, () => reorderSocialLink(link.id, "down"))}
-                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                    onClick={() => runAction(link.id, "down", () => reorderSocialLink(link.id, "down"))}
+                    className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                   >
-                    ↓
+                    {actionKind === "down" ? <Spinner size="xs" /> : "↓"}
                   </button>
                 </div>
 
@@ -329,17 +333,18 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
                   type="button"
                   disabled={busy}
                   onClick={() =>
-                    runAction(link.id, () =>
+                    runAction(link.id, "toggle", () =>
                       toggleSocialLinkPublished(link.id, !link.is_published),
                     )
                   }
-                  className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                     link.is_published
                       ? "border-[var(--color-success)] text-[var(--color-success)]"
                       : "border-[var(--color-warning)] text-[var(--color-warning)]"
                   }`}
                 >
-                  {link.is_published ? "Live" : "Draft"}
+                  {actionKind === "toggle" && <Spinner size="xs" />}
+                  <span>{link.is_published ? "Live" : "Draft"}</span>
                 </button>
                 <button
                   type="button"
@@ -353,12 +358,13 @@ export function SocialLinksManager({ links }: { links: SocialLinkRow[] }) {
                   disabled={busy}
                   onClick={() => {
                     if (window.confirm(`Delete link "${link.label}"?`)) {
-                      void runAction(link.id, () => deleteSocialLink(link.id));
+                      void runAction(link.id, "delete", () => deleteSocialLink(link.id));
                     }
                   }}
-                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
                 >
-                  Delete
+                  {actionKind === "delete" && <Spinner size="xs" />}
+                  <span>Delete</span>
                 </button>
               </div>
             </div>

@@ -15,6 +15,7 @@ import {
 import { upsertSkill } from "@/lib/actions/skills";
 import { MediaUploader } from "@/components/shared/MediaUploader";
 import { Select } from "@/components/shared/Select";
+import { Spinner } from "@/components/shared/Spinner";
 
 interface SkillModalProps {
   open: boolean;
@@ -345,9 +346,10 @@ export function SkillModal({
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[42px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
             >
-              {saving ? "Saving..." : "Save Skill"}
+              {saving && <Spinner size="xs" />}
+              <span>{saving ? "Saving..." : "Save Skill"}</span>
             </button>
           </div>
         </form>

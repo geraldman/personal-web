@@ -7,6 +7,7 @@ import { DEFAULT_HERO_ROLES, normalizeHeroRoles } from "@/lib/hero-roles";
 import { updateHeroAndContactProfile } from "@/lib/actions/links";
 import { MediaUploader } from "@/components/shared/MediaUploader";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
+import { Spinner } from "@/components/shared/Spinner";
 
 function parseStaticStats(raw: unknown): StaticStats {
   const obj = (raw && typeof raw === "object" ? raw : {}) as Partial<StaticStats>;
@@ -425,9 +426,10 @@ export function HeroProfileForm({ profile }: { profile: SiteProfileRow }) {
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-border-hover)]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-border-hover)]"
         >
-          {saving ? "Saving…" : "Save Hero & Contact"}
+          {saving && <Spinner size="xs" />}
+          <span>{saving ? "Saving…" : "Save Hero & Contact"}</span>
         </button>
       </div>
     </form>

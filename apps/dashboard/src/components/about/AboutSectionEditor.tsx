@@ -7,6 +7,7 @@ import { deleteAboutSection, updateAboutSection } from "@/lib/actions/about";
 import { MarkdownEditor } from "@/components/shared/MarkdownEditor";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
+import { Spinner } from "@/components/shared/Spinner";
 
 const INPUT_CLASS =
   "min-h-[42px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-border-hover)]";
@@ -23,14 +24,15 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
   const [sortOrder, setSortOrder] = useState(section.sort_order);
   const [isPublished, setIsPublished] = useState(section.is_published);
 
-  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const busy = submitting !== null;
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
+    setSubmitting("save");
     setError(null);
     setSavedMsg(null);
     try {
@@ -54,13 +56,13 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save section.");
     } finally {
-      setSaving(false);
+      setSubmitting(null);
     }
   }
 
   async function handleDelete() {
     if (!window.confirm(`Delete section "${section.title}"?`)) return;
-    setSaving(true);
+    setSubmitting("delete");
     setError(null);
     try {
       const res = await deleteAboutSection(section.id);
@@ -73,7 +75,7 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete section.");
     } finally {
-      setSaving(false);
+      setSubmitting(null);
     }
   }
 
@@ -174,19 +176,21 @@ export function AboutSectionEditor({ section }: { section: AboutSectionRow }) {
       <div className="flex justify-between gap-3 pt-2">
         <button
           type="button"
-          disabled={saving}
+          disabled={busy}
           onClick={handleDelete}
-          className="min-h-[40px] rounded-md border border-[var(--color-border)] px-4 text-sm text-[var(--color-danger)] hover:border-[var(--color-danger)]"
+          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[var(--color-border)] px-4 text-sm text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
         >
-          Delete Section
+          {submitting === "delete" && <Spinner size="xs" />}
+          <span>{submitting === "delete" ? "Deleting..." : "Delete Section"}</span>
         </button>
 
         <button
           type="submit"
-          disabled={saving}
-          className="min-h-[40px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+          disabled={busy}
+          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-5 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save Section"}
+          {submitting === "save" && <Spinner size="xs" />}
+          <span>{submitting === "save" ? "Saving..." : "Save Section"}</span>
         </button>
       </div>
     </form>

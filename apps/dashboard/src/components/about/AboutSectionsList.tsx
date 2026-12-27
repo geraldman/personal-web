@@ -12,6 +12,7 @@ import {
 } from "@/lib/actions/about";
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { Select } from "@/components/shared/Select";
+import { NavLinkSpinner, Spinner } from "@/components/shared/Spinner";
 
 interface AboutSectionsListProps {
   sections: AboutSectionRow[];
@@ -27,13 +28,13 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
   const [eyebrow, setEyebrow] = useState("");
   const [description, setDescription] = useState("");
   const [layoutType, setLayoutType] = useState<AboutLayoutType>("cards");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ id: string; kind: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    setBusyId("create");
+    setBusyAction({ id: "create", kind: "create" });
     setError(null);
     try {
       const res = await createAboutSection({
@@ -52,15 +53,16 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create section.");
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
   async function runAction(
     id: string,
+    kind: string,
     fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
   ) {
-    setBusyId(id);
+    setBusyAction({ id, kind });
     setError(null);
     try {
       const res = await fn();
@@ -73,7 +75,7 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
@@ -193,10 +195,11 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={busyId === "create"}
-              className="min-h-[40px] rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+              disabled={busyAction?.id === "create"}
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[var(--color-border-hover)] bg-[var(--color-surface-hover)] px-4 text-sm font-medium text-[var(--color-text-primary)] disabled:opacity-50"
             >
-              {busyId === "create" ? "Creating..." : "Create Draft Section"}
+              {busyAction?.id === "create" && <Spinner size="xs" />}
+              <span>{busyAction?.id === "create" ? "Creating..." : "Create Draft Section"}</span>
             </button>
           </div>
         </form>
@@ -206,7 +209,8 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
 
       <div className="space-y-2">
         {sections.map((section, idx) => {
-          const busy = busyId === section.id;
+          const busy = busyAction?.id === section.id;
+          const actionKind = busy ? busyAction.kind : null;
           return (
             <div
               key={section.id}
@@ -217,27 +221,28 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
                   <button
                     type="button"
                     disabled={busy || idx === 0}
-                    onClick={() => runAction(section.id, () => reorderAboutSection(section.id, "up"))}
-                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                    onClick={() => runAction(section.id, "up", () => reorderAboutSection(section.id, "up"))}
+                    className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                   >
-                    ↑
+                    {actionKind === "up" ? <Spinner size="xs" /> : "↑"}
                   </button>
                   <button
                     type="button"
                     disabled={busy || idx === sections.length - 1}
-                    onClick={() => runAction(section.id, () => reorderAboutSection(section.id, "down"))}
-                    className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                    onClick={() => runAction(section.id, "down", () => reorderAboutSection(section.id, "down"))}
+                    className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                   >
-                    ↓
+                    {actionKind === "down" ? <Spinner size="xs" /> : "↓"}
                   </button>
                 </div>
 
                 <div>
                   <Link
                     href={`/about/sections/${section.id}`}
-                    className="font-medium text-[var(--color-text-primary)] hover:underline"
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--color-text-primary)] hover:underline"
                   >
-                    {section.title}
+                    <span>{section.title}</span>
+                    <NavLinkSpinner size="xs" />
                   </Link>
                   <p className="font-mono text-xs text-[var(--color-text-muted)]">
                     {section.layout_type} ·{" "}
@@ -253,24 +258,26 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
                   type="button"
                   disabled={busy}
                   onClick={() =>
-                    runAction(section.id, () =>
+                    runAction(section.id, "toggle", () =>
                       toggleAboutSectionPublished(section.id, !section.is_published),
                     )
                   }
-                  className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                     section.is_published
                       ? "border-[var(--color-success)] text-[var(--color-success)]"
                       : "border-[var(--color-warning)] text-[var(--color-warning)]"
                   }`}
                 >
-                  {section.is_published ? "Live" : "Draft"}
+                  {actionKind === "toggle" && <Spinner size="xs" />}
+                  <span>{section.is_published ? "Live" : "Draft"}</span>
                 </button>
 
                 <Link
                   href={`/about/sections/${section.id}`}
-                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
                 >
-                  Edit
+                  <span>Edit</span>
+                  <NavLinkSpinner size="xs" />
                 </Link>
 
                 <button
@@ -278,12 +285,13 @@ export function AboutSectionsList({ sections, itemCounts }: AboutSectionsListPro
                   disabled={busy}
                   onClick={() => {
                     if (window.confirm(`Delete section "${section.title}" and all its items?`)) {
-                      void runAction(section.id, () => deleteAboutSection(section.id));
+                      void runAction(section.id, "delete", () => deleteAboutSection(section.id));
                     }
                   }}
-                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
                 >
-                  Delete
+                  {actionKind === "delete" && <Spinner size="xs" />}
+                  <span>Delete</span>
                 </button>
               </div>
             </div>

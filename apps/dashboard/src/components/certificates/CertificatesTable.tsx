@@ -13,6 +13,7 @@ import {
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Select } from "@/components/shared/Select";
+import { NavLinkSpinner, Spinner } from "@/components/shared/Spinner";
 
 export function CertificatesTable({
   certificates,
@@ -24,7 +25,7 @@ export function CertificatesTable({
   const router = useRouter();
   const [category, setCategory] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ id: string; kind: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
@@ -42,9 +43,10 @@ export function CertificatesTable({
 
   async function runAction(
     id: string,
+    kind: string,
     fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
   ) {
-    setBusyId(id);
+    setBusyAction({ id, kind });
     setError(null);
     try {
       const res = await fn();
@@ -55,7 +57,7 @@ export function CertificatesTable({
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
@@ -138,7 +140,8 @@ export function CertificatesTable({
             </thead>
             <tbody>
               {filtered.map((cert, idx) => {
-                const busy = busyId === cert.id;
+                const busy = busyAction?.id === cert.id;
+                const actionKind = busy ? busyAction.kind : null;
                 const reorderDisabled = busy || activeCategory !== "all" || status !== "all";
                 return (
                   <tr
@@ -150,27 +153,28 @@ export function CertificatesTable({
                         <button
                           type="button"
                           disabled={reorderDisabled || idx === 0}
-                          onClick={() => runAction(cert.id, () => reorderCertificate(cert.id, "up"))}
-                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          onClick={() => runAction(cert.id, "up", () => reorderCertificate(cert.id, "up"))}
+                          className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                         >
-                          ↑
+                          {actionKind === "up" ? <Spinner size="xs" /> : "↑"}
                         </button>
                         <button
                           type="button"
                           disabled={reorderDisabled || idx === filtered.length - 1}
-                          onClick={() => runAction(cert.id, () => reorderCertificate(cert.id, "down"))}
-                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          onClick={() => runAction(cert.id, "down", () => reorderCertificate(cert.id, "down"))}
+                          className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                         >
-                          ↓
+                          {actionKind === "down" ? <Spinner size="xs" /> : "↓"}
                         </button>
                       </div>
                     </td>
                     <td className="p-3">
                       <Link
                         href={`/certificates/${cert.id}`}
-                        className="font-medium text-[var(--color-text-primary)] hover:underline"
+                        className="inline-flex items-center gap-1.5 font-medium text-[var(--color-text-primary)] hover:underline"
                       >
-                        {cert.title}
+                        <span>{cert.title}</span>
+                        <NavLinkSpinner size="xs" />
                       </Link>
                       <p className="font-mono text-xs text-[var(--color-text-muted)]">
                         /{cert.id}
@@ -191,38 +195,41 @@ export function CertificatesTable({
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          runAction(cert.id, () =>
+                          runAction(cert.id, "toggle", () =>
                             toggleCertificatePublished(cert.id, !cert.is_published),
                           )
                         }
-                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                           cert.is_published
                             ? "border-[var(--color-success)] text-[var(--color-success)]"
                             : "border-[var(--color-warning)] text-[var(--color-warning)]"
                         }`}
                       >
-                        {cert.is_published ? "Published" : "Draft"}
+                        {actionKind === "toggle" && <Spinner size="xs" />}
+                        <span>{cert.is_published ? "Published" : "Draft"}</span>
                       </button>
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex justify-end gap-2">
                         <Link
                           href={`/certificates/${cert.id}`}
-                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
                         >
-                          Edit
+                          <span>Edit</span>
+                          <NavLinkSpinner size="xs" />
                         </Link>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => {
                             if (window.confirm(`Delete certificate "${cert.title}"?`)) {
-                              void runAction(cert.id, () => deleteCertificate(cert.id));
+                              void runAction(cert.id, "delete", () => deleteCertificate(cert.id));
                             }
                           }}
-                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
                         >
-                          Delete
+                          {actionKind === "delete" && <Spinner size="xs" />}
+                          <span>Delete</span>
                         </button>
                       </div>
                     </td>

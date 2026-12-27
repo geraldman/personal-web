@@ -13,6 +13,7 @@ import {
 import { RevalidateBanner } from "@/components/shared/RevalidateBanner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Select } from "@/components/shared/Select";
+import { NavLinkSpinner, Spinner } from "@/components/shared/Spinner";
 
 export function ProjectsTable({
   projects,
@@ -25,7 +26,7 @@ export function ProjectsTable({
   const [category, setCategory] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ id: string; kind: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
@@ -49,9 +50,10 @@ export function ProjectsTable({
 
   async function runAction(
     id: string,
+    kind: string,
     fn: () => Promise<{ ok: boolean; error?: string; revalidateWarning?: string }>,
   ) {
-    setBusyId(id);
+    setBusyAction({ id, kind });
     setError(null);
     try {
       const res = await fn();
@@ -62,7 +64,7 @@ export function ProjectsTable({
       if (res.revalidateWarning) setWarning(res.revalidateWarning);
       router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
@@ -154,7 +156,8 @@ export function ProjectsTable({
             </thead>
             <tbody>
               {filtered.map((project, idx) => {
-                const busy = busyId === project.id;
+                const busy = busyAction?.id === project.id;
+                const actionKind = busy ? busyAction.kind : null;
                 return (
                   <tr
                     key={project.id}
@@ -171,10 +174,10 @@ export function ProjectsTable({
                             status !== "all" ||
                             Boolean(search)
                           }
-                          onClick={() => runAction(project.id, () => reorderProject(project.id, "up"))}
-                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          onClick={() => runAction(project.id, "up", () => reorderProject(project.id, "up"))}
+                          className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                         >
-                          ↑
+                          {actionKind === "up" ? <Spinner size="xs" /> : "↑"}
                         </button>
                         <button
                           type="button"
@@ -185,19 +188,20 @@ export function ProjectsTable({
                             status !== "all" ||
                             Boolean(search)
                           }
-                          onClick={() => runAction(project.id, () => reorderProject(project.id, "down"))}
-                          className="rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
+                          onClick={() => runAction(project.id, "down", () => reorderProject(project.id, "down"))}
+                          className="inline-flex items-center justify-center rounded border border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)] disabled:opacity-30"
                         >
-                          ↓
+                          {actionKind === "down" ? <Spinner size="xs" /> : "↓"}
                         </button>
                       </div>
                     </td>
                     <td className="p-3">
                       <Link
                         href={`/projects/${project.id}`}
-                        className="font-medium text-[var(--color-text-primary)] hover:underline"
+                        className="inline-flex items-center gap-1.5 font-medium text-[var(--color-text-primary)] hover:underline"
                       >
-                        {project.title}
+                        <span>{project.title}</span>
+                        <NavLinkSpinner size="xs" />
                       </Link>
                       <p className="font-mono text-xs text-[var(--color-text-muted)]">
                         /{project.id}
@@ -219,38 +223,41 @@ export function ProjectsTable({
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          runAction(project.id, () =>
+                          runAction(project.id, "toggle", () =>
                             toggleProjectPublished(project.id, !project.is_published),
                           )
                         }
-                        className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${
                           project.is_published
                             ? "border-[var(--color-success)] text-[var(--color-success)]"
                             : "border-[var(--color-warning)] text-[var(--color-warning)]"
                         }`}
                       >
-                        {project.is_published ? "Published" : "Draft"}
+                        {actionKind === "toggle" && <Spinner size="xs" />}
+                        <span>{project.is_published ? "Published" : "Draft"}</span>
                       </button>
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex justify-end gap-2">
                         <Link
                           href={`/projects/${project.id}`}
-                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)] hover:text-[var(--color-text-primary)]"
                         >
-                          Edit
+                          <span>Edit</span>
+                          <NavLinkSpinner size="xs" />
                         </Link>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => {
                             if (window.confirm(`Delete project "${project.title}"?`)) {
-                              void runAction(project.id, () => deleteProject(project.id));
+                              void runAction(project.id, "delete", () => deleteProject(project.id));
                             }
                           }}
-                          className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-danger)] hover:border-[var(--color-danger)] disabled:opacity-50"
                         >
-                          Delete
+                          {actionKind === "delete" && <Spinner size="xs" />}
+                          <span>Delete</span>
                         </button>
                       </div>
                     </td>
