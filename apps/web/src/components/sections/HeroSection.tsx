@@ -177,7 +177,7 @@ export function HeroSection({
             </div>
           </div>
 
-          <div className="hero-enter mx-auto w-full max-w-[15rem] sm:max-w-[17rem] lg:mx-0 lg:ml-auto lg:max-w-[19rem]">
+          <div className="hero-enter w-full sm:mx-auto sm:max-w-[24rem] lg:mx-0 lg:ml-auto lg:max-w-[19rem]">
             <ParallaxFrame
               offset={[-8, 12]}
               scaleRange={[1.015, 0.99]}
@@ -190,7 +190,7 @@ export function HeroSection({
                   fill
                   preload
                   fetchPriority="high"
-                  sizes="(min-width: 1024px) 19rem, (min-width: 640px) 17rem, 15rem"
+                  sizes="(min-width: 1024px) 19rem, (min-width: 640px) 24rem, calc(100vw - 2.5rem)"
                   className="object-cover object-[48%_22%]"
                 />
                 <div

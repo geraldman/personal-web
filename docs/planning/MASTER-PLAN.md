@@ -293,3 +293,41 @@ Dependency order: **0 → 0.5 → 1 → (2,6) → 3 → (4,5,7) → 8 → 9**
 - Secrets live in Supabase Vault / Vercel env vars — never in the repo, never in `platform_accounts`.
 - The Gemini key is server-side only (Edge Function), never shipped to the client.
 - Ambiguity gets raised, not guessed.
+
+---
+
+## 9. Future work
+
+Deferred ideas scoped out of Phases 0–9. Pick up after the tracker and CMS ship.
+
+### Multi-project DeepSeek API usage monitoring
+
+Unified admin-only monitoring (`(admin)/usage`) for multiple projects sharing one DeepSeek
+account wallet.
+
+- **Upstream constraint:** DeepSeek only exposes `GET https://api.deepseek.com/user/balance`
+  (account-wide wallet: `total_balance`, `granted_balance`, `topped_up_balance`, `is_available`).
+  There is no official per-key usage history endpoint; all keys under one account draw from the
+  same balance. Per-request token metrics (`prompt_tokens`, `completion_tokens`,
+  `prompt_cache_hit_tokens`, `prompt_cache_miss_tokens`) are returned in each completion response.
+- **Recommended architecture (hybrid):**
+  1. **Per-project attribution** via either a thin OpenAI-compatible proxy/gateway (Edge Function
+     or Next.js route, Cloudflare AI Gateway, or LiteLLM) issuing per-project virtual keys, *or*
+     an ingest endpoint (`POST /api/telemetry/llm`) pushed from each project's DeepSeek client
+     wrapper.
+  2. **Wallet reconciliation** via a scheduled Edge Function polling `GET /user/balance` into
+     `balance_snapshots` to track real balance, daily burn rate, low-balance alerts (before
+     `402 Insufficient Balance`), and any "Unattributed" delta between actual wallet spend and
+     logged project estimates (e.g., playground calls or UTC off-peak rate shifts).
+- **Data model sketch (admin-only, RLS `auth.uid() = owner_id`, never exposed to `anon`):**
+  - `llm_projects` — project slug, display name, hashed virtual key / ingest token, optional
+    budget cap.
+  - `llm_usage_logs` — `project_id`, `model`, `prompt_tokens`, `cache_hit_tokens`,
+    `completion_tokens`, `estimated_cost_usd`, `latency_ms`, `status`, `created_at`.
+  - `balance_snapshots` — `currency`, `total_balance`, `granted_balance`, `topped_up_balance`,
+    `is_available`, `captured_at`.
+- **Secrets:** Master DeepSeek API key in Supabase Vault (server-side only); per-project tokens
+  stored hashed.
+- **Open decision before implementation:** Choose between **proxy/gateway** (covers external
+  CLIs/tools, allows per-project revocation and caps, adds a network hop and streaming SSE
+  passthrough) vs. **client-side telemetry push** (zero proxy latency, owned codebases only).
